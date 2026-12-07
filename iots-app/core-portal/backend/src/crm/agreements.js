@@ -31,7 +31,16 @@ module.exports=function register(router,{pool}) {
     requireThat(typeof body.note==='string'&&body.note.trim().length>=3&&body.note.length<=2000,'Enter preparation instructions.');
     const startDate=date(body.startDate),endDate=date(body.endDate);requireThat(endDate>=startDate,'Validity end must be on or after the start date.');
     const id=body.eventId,record={officeId:String(office.id),officeName:office.name,reference:body.reference.trim(),startDate,endDate,dueDate:date(body.dueDate),assignedTo:employee.id,assignedName:employee.name,status:'Preparation',documents:[],history:[{id:randomUUID(),action:'assign',title:'Membership agreement assigned',actor:user.id,name:user.name,at:new Date().toISOString(),note:body.note.trim(),status:'Preparation',assignedTo:employee.id}]};
-    await pool.execute('INSERT INTO membership_agreements(id,office_id,payload) VALUES (?,?,?)',[id,String(office.id),JSON.stringify(record)]);
+    let document;
+    try {
+      if(body.document){
+        requireThat(user.lead||user.manage,'Only Lead & Operations Managers and GM/SM may upload agreement documents.',403);
+        document=await evidence.storeEvidence(body.document,id,base);
+        record.documents.push({...document,title:document.name,version:1,kind:'Draft',by:user.name,at:new Date().toISOString()});
+        record.history.push({id:randomUUID(),action:'uploadDraft',title:'Agreement draft uploaded',actor:user.id,name:user.name,at:new Date().toISOString(),note:'Initial draft attached when the agreement was created.',status:'Preparation'});
+      }
+      await pool.execute('INSERT INTO membership_agreements(id,office_id,payload) VALUES (?,?,?)',[id,String(office.id),JSON.stringify(record)]);
+    }catch(error){if(document)await evidence.removeEvidence(document.id);throw error;}
     res.status(201).json({id});
   });
   endpoint('post','/:id',async(req,res,user)=>{
@@ -49,7 +58,7 @@ module.exports=function register(router,{pool}) {
       requireThat(policy.actions(record,user).includes(body.action),'This action is unavailable at this stage.',403);
       let employee;
       if(body.action==='assign') {const [[target]]=await connection.execute("SELECT e.id,e.name FROM employees e JOIN employee_roles r ON r.employee_id=e.id WHERE e.id=? AND r.role_code='lead-manager'",[Number(body.employeeId)||0]);employee=target;}
-      if(['uploadDraft','uploadSigned'].includes(body.action))document=await evidence.storeEvidence(body.document,req.params.id,base);
+      if(['uploadDraft','uploadSigned','uploadSupporting'].includes(body.action))document=await evidence.storeEvidence(body.document,req.params.id,base);
       policy.apply(record,body,user,employee,document);
       await connection.execute('UPDATE membership_agreements SET payload=?,revision=revision+1 WHERE id=?',[JSON.stringify(record),req.params.id]);
       await connection.commit();committed=true;res.json({saved:true});

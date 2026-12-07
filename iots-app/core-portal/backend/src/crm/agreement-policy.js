@@ -2,11 +2,12 @@ const {requireThat, date} = require('./collection-policy');
 const same = (a,b) => String(a) === String(b);
 const editable = new Set(['Preparation','Returned for correction']);
 const final = new Set(['Fully signed','Archived','Rejected']);
-const eventTitles={edit:'Agreement details updated',assign:'Membership agreement assigned',uploadDraft:'Agreement draft uploaded',submit:'Agreement submitted for review',sent:'Agreement sent to member',followup:'Agreement follow-up recorded',partial:'Partial signature recorded',uploadSigned:'Signed copy submitted for review',approve:'Agreement review approved',return:'Agreement returned for correction',legal:'Legal review requested',legalComplete:'Legal response recorded',escalate:'Agreement escalated to Chairman',chairmanApprove:'Chairman approved agreement decision',chairmanReturn:'Agreement returned to GM/SM',reject:'Agreement rejected',hold:'Agreement put on hold',resume:'Agreement resumed',archive:'Agreement archived'};
+const eventTitles={uploadSupporting:'Agreement supporting document added',edit:'Agreement details updated',assign:'Membership agreement assigned',uploadDraft:'Agreement draft uploaded',submit:'Agreement submitted for review',sent:'Agreement sent to member',followup:'Agreement follow-up recorded',partial:'Partial signature recorded',uploadSigned:'Signed copy submitted for review',approve:'Agreement review approved',return:'Agreement returned for correction',legal:'Legal review requested',legalComplete:'Legal response recorded',escalate:'Agreement escalated to Chairman',chairmanApprove:'Chairman approved agreement decision',chairmanReturn:'Agreement returned to GM/SM',reject:'Agreement rejected',hold:'Agreement put on hold',resume:'Agreement resumed',archive:'Agreement archived'};
 function canRead(record,user) { return user.manage || user.chairman || same(record.assignedTo,user.id); }
 function actions(record,user) {
   const result=[];
   const lead=user.lead && same(record.assignedTo,user.id);
+  if((lead||user.manage)&&!['Archived','Rejected'].includes(record.status))result.push('uploadSupporting');
   if((lead||user.manage)&&editable.has(record.status)) {
     result.push('edit');
     if(record.correctionKind==='Signed copy')result.push('uploadSigned');
@@ -39,14 +40,16 @@ function apply(record,body,user,employee,document) {
     requireThat(employee,'Select a Lead & Operations Manager.');
     record.assignedTo=employee.id; record.assignedName=employee.name;
   }
-  if(action==='uploadDraft'||action==='uploadSigned') {
+  if(['uploadDraft','uploadSigned','uploadSupporting'].includes(action)) {
     requireThat(document,'Attach a PDF, PNG or JPEG document.');
-    record.documents.push({...document,version:record.documents.length+1,kind:action==='uploadDraft'?'Draft':'Signed copy',by:user.name,at:new Date().toISOString()});
+    requireThat(body.documentTitle===undefined||typeof body.documentTitle==='string'&&body.documentTitle.length<=160,'Document title must be 160 characters or fewer.');
+    record.documents.push({...document,title:body.documentTitle?.trim()||document.name,version:record.documents.length+1,kind:{uploadDraft:'Draft',uploadSigned:'Signed copy',uploadSupporting:'Supporting document'}[action],by:user.name,at:new Date().toISOString()});
     if(action==='uploadSigned')record.status='Signed copy under review';
   }
   if(action==='submit') {
-    requireThat(record.documents.at(-1)?.kind==='Draft','Upload the current draft before submitting.');
-    requireThat(record.documents.length>(record.returnedDocumentVersion||0),'Upload a corrected draft before resubmitting.');
+    const draft=record.documents.filter(document=>document.kind==='Draft').at(-1);
+    requireThat(draft,'Upload the current draft before submitting.');
+    requireThat(draft.version>(record.returnedDocumentVersion||0),'Upload a corrected draft before resubmitting.');
     record.status='Internal review';
   }
   if(action==='approve')record.status=record.status==='Signed copy under review'?'Fully signed':'Ready to send';

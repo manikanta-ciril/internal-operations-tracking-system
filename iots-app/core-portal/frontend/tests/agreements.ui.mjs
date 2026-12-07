@@ -34,7 +34,28 @@ try{
  await page.getByLabel('Member office',{exact:true}).last().selectOption('7');await page.getByLabel('Agreement reference').fill('AGR-2026-01');
  await page.getByLabel('Valid from').fill('2026-01-01');await page.getByLabel('Valid until').fill('2026-12-31');await page.getByLabel('Next action due').fill('2026-12-15');await page.getByLabel('Preparation instructions').fill('Prepare the annual membership agreement.');await page.getByRole('button',{name:'Save update'}).click();await page.getByRole('heading',{name:'Agreement details',exact:true}).waitFor();
  const upload=()=>page.getByLabel('Document',{exact:true}).setInputFiles({name:'agreement.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 test fixture')});
- await action('Upload draft',upload);await action('Submit for internal review');assert.equal(record.status,'Internal review');
+ await page.getByRole('button',{name:'Upload draft',exact:true}).click();
+ fs.mkdirSync('test-results/agreements',{recursive:true});
+ await page.getByRole('button',{name:'Browse files',exact:true}).focus();await page.mouse.move(0,0);await page.locator('.crm-action-tooltip').waitFor({state:'hidden'});await page.screenshot({path:'test-results/agreements/upload-empty.png',fullPage:true,animations:'disabled'});
+ const drop=async(name,content)=>{
+  const transfer=await page.evaluateHandle(({name,content})=>{const value=new DataTransfer();value.items.add(new File([content],name,{type:name.endsWith('.pdf')?'application/pdf':'text/plain'}));return value;},{name,content});
+  await page.locator('.agreement-dropzone').dispatchEvent('dragenter',{dataTransfer:transfer});
+  assert(await page.locator('.agreement-dropzone').evaluate(element=>element.classList.contains('is-dragging')));
+  await page.locator('.agreement-dropzone').dispatchEvent('drop',{dataTransfer:transfer});await transfer.dispose();
+ };
+ await drop('invalid.txt','Not a document');await page.getByRole('alert').filter({hasText:'Choose a PDF'}).waitFor();
+ await drop('agreement.pdf','%PDF-1.4 test fixture');await page.getByText('Ready to attach',{exact:false}).waitFor();
+ assert.equal(await page.getByRole('alert').count(),0);
+ await page.screenshot({path:'test-results/agreements/upload-selected.png',fullPage:true});
+ await page.getByRole('button',{name:'Remove document',exact:true}).click();
+ await page.getByRole('button',{name:'Browse files',exact:true}).waitFor();
+ const chooserPromise=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Browse files',exact:true}).click();const chooser=await chooserPromise;
+ await chooser.setFiles({name:'agreement.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 fixture')});
+ await page.mouse.move(0,0);await page.locator('.crm-action-tooltip').waitFor({state:'hidden'});await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.screenshot({path:'test-results/agreements/upload-mobile.png',fullPage:true});await page.setViewportSize({width:1440,height:1000});
+ await page.getByLabel('Update or decision notes').fill('Initial draft attached for review.');await page.getByRole('button',{name:'Save update',exact:true}).click();await page.locator('dialog').waitFor({state:'detached'});
+ await action('Submit for internal review');assert.equal(record.status,'Internal review');
+ await action('Add document',async()=>{await page.getByLabel('Document title').fill('Member correspondence');await upload();});assert.equal(record.status,'Internal review');assert.equal(record.documents.at(-1).kind,'Supporting document');
  user={id:2,name:'GM/SM',manage:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Escalate to Chairman',()=>page.getByLabel('Next action due').fill('2026-12-12'));
  user={id:1,name:'Chairman',chairman:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Record approval');assert.equal(record.status,'Internal review');
  user={id:2,name:'GM/SM',manage:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Approve review');
@@ -46,5 +67,5 @@ try{
  await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'test-results/agreements/detail-mobile.png',fullPage:true});
  await page.getByRole('button',{name:'All agreements'}).click();await page.getByRole('button',{name:'Open agreement'}).waitFor();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.getByLabel('Find an agreement').fill('no matching office');await page.getByRole('heading',{name:'No agreements match these filters'}).waitFor();
- assert.deepEqual(errors,[]);console.log('PASS: create, version uploads, three-role escalation, signatures, final verification, mobile overflow and empty filter state. No live fixture inserted.');
+ assert.deepEqual(errors,[]);console.log('PASS: drag/drop, browse, remove, inline validation, mobile upload, supporting attachments, create, three-role escalation and final verification. No live fixture inserted.');
 }finally{await browser.close();}

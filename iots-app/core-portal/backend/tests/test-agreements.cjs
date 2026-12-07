@@ -45,6 +45,20 @@ test('dates, notes and member sending details are validated',()=>{
  assert.throws(()=>move(fresh(),'edit',lead,{reference:'AGR-01',startDate:'2027-01-01',endDate:'2026-01-01'}));
  assert.throws(()=>move(fresh(),'uploadDraft',lead,{note:''},doc));
 });
+test('supporting documents retain the stage and cannot substitute a draft or corrected version',()=>{
+ const record=fresh();move(record,'uploadSupporting',lead,{documentTitle:'Legal notes'},doc);
+ assert.equal(record.status,'Preparation');assert.equal(record.documents[0].title,'Legal notes');
+ assert.throws(()=>move(record,'submit',lead));
+ move(record,'uploadDraft',lead,{},doc);move(record,'uploadSupporting',lead,{},doc);move(record,'submit',lead);
+ move(record,'return',manager);move(record,'uploadSupporting',lead,{},doc);assert.throws(()=>move(record,'submit',lead));
+ move(record,'uploadDraft',lead,{},doc);move(record,'submit',lead);assert.equal(record.status,'Internal review');
+});
+test('supporting evidence can be attached to a signed agreement without reopening it; archived records remain sealed',()=>{
+ const record={...fresh(),status:'Fully signed'};move(record,'uploadSupporting',lead,{},doc);assert.equal(record.status,'Fully signed');
+ assert.throws(()=>move(record,'uploadSupporting',{lead:true,id:4},{},doc),{status:403});
+ assert.throws(()=>move(record,'uploadSupporting',chairman,{},doc),{status:403});
+ move(record,'archive',manager);assert.throws(()=>move(record,'uploadSupporting',manager,{},doc),{status:403});
+});
 test('agreement assignments, reviews and dated own activity use the shared inbox without duplicate task copies',async()=>{
  const {readInbox}=require('../src/workspace/work-inbox');
  const record={...fresh(),officeName:'Member office',reference:'AGR-01',dueDate:'2026-12-12'};
