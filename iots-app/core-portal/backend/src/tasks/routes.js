@@ -120,6 +120,23 @@ module.exports = function registerTasks(router, { pool }) {
     });
     res.json(result);
   });
+  router.get(`${base}/directory/:employeeId/attendance`, async (req, res) => {
+    const result = await scoped(req, async (connection, actor, employees) => {
+      policy.requireThat(actor.manager, "Only General and Senior Managers can view employee attendance.", 403);
+      const employee = employees.find(person => String(person.id) === req.params.employeeId);
+      policy.requireThat(employee, "Employee not found.", 404);
+      const [punches] = await connection.execute(
+        `SELECT p.id,p.captured_at AS punchIn,c.captured_at AS punchOut,d.details AS location
+         FROM photo_evidence p LEFT JOIN checkout_evidence c ON c.sign_in_photo_id=p.id
+         LEFT JOIN photo_evidence_details d ON d.photo_id=p.id
+         WHERE p.employee_id=? AND p.captured_at>=DATE_SUB(NOW(), INTERVAL 180 DAY)
+         ORDER BY p.captured_at DESC LIMIT 1000`,
+        [employee.id],
+      );
+      return {punches};
+    });
+    res.json(result);
+  });
   router.get(`${base}/:id`, async (req, res) =>
     res.json(
       await scoped(req, async (connection, actor) => ({
@@ -443,7 +460,10 @@ module.exports = function registerTasks(router, { pool }) {
                 entry.note.length <= 4000,
               "Use a short work note.",
             );
+            policy.requireThat(!["Completed", "Cancelled", "Draft"].includes(task.status),
+              "Closed tasks cannot be added to a new daily report. Remove the task and retry.", 409);
             entry.title = task.title;
+            entry.progress = task.progress;
             facts.push({
               taskId: task.id,
               title: task.title,

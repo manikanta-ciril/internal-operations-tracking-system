@@ -155,6 +155,10 @@ function ActionForm({
     setError("");
     const saveDraft =
       actual === "Submission" && e?.nativeEvent.submitter?.value === "draft";
+    if (actual === "Submission" && !saveDraft && task.progress !== 100) {
+      setError("Report 100% progress before submitting work for review.");
+      return;
+    }
     if (actual === "Submission" && !saveDraft && draft && !resolution) {
       setConflict(true);
       return;
@@ -1076,6 +1080,7 @@ export default function TaskPage({
                               </Button>
                             )}
                           {active &&
+                            task.progress === 100 &&
                             hasCapability(policy, "task.submit.own") && (
                               <Button
                                 onClick={() => {
@@ -1124,6 +1129,7 @@ export default function TaskPage({
                           now={now}
                           mutate={mutate}
                           command={command}
+                          uploadProof={uploadProof}
                         />
                       )}
                       <details className="deadline-history">
@@ -1178,6 +1184,7 @@ export default function TaskPage({
                     editable &&
                     !closed &&
                     active &&
+                    task.progress === 100 &&
                     hasCapability(policy, "task.submit.own") && (
                       <div className="files-submit-action">
                         <Button onClick={requestSubmission}>

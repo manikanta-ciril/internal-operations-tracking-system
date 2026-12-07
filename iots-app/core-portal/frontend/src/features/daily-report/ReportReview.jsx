@@ -1,3 +1,4 @@
+import { reportProgress } from "./report-task-policy.js";
 import companyLogo from "../../assets/logo.png";
 import {
   reportColumns,
@@ -53,6 +54,8 @@ export default function ReportReview({ report, employee, onError }) {
                   <td key={column}>
                     {column === 0 ? (
                       <strong>{value}</strong>
+                    ) : column === 10 && reportProgress(report, row[0]) !== null ? (
+                      <div className="report-task-progress"><progress max="100" value={reportProgress(report, row[0])} aria-label={`Reported progress for ${row[0]}`} /><strong>{reportProgress(report, row[0])}%</strong></div>
                     ) : column === 9 && proofsFor(row).length ? (
                       proofsFor(row).map((p) => (
                         <button

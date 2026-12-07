@@ -9,6 +9,8 @@ import { Input } from "../../../shared/work-ui/input";
 import { useWorkspaceNavigation } from "../../../shared/workspace/navigation-context";
 import { taskApi } from "../task-api";
 import TaskAssignmentForm from "./TaskAssignmentForm";
+import TaskAssignmentFlow from "./TaskAssignmentFlow";
+import "./assignment.css";
 import "./management.css";
 
 export default function TaskManagementPage() {
@@ -22,7 +24,6 @@ export default function TaskManagementPage() {
     [busy, setBusy] = useState(false),
     [query, setQuery] = useState(""),
     [editingPath, setEditingPath] = useState(""),
-    [initialOwner,setInitialOwner] = useState(null),
     [status, setStatus] = useState("All stages");
   const load = useCallback(async () => {
     try {
@@ -50,9 +51,13 @@ export default function TaskManagementPage() {
     id = decodeURIComponent(path.split("/")[2] || "");
   const tasks = snapshot?.tasks || [],
     people = snapshot?.employees || [];
+  const initialOwner = section === "assign-work" && id
+    ? people.find((person) => String(person.id) === id)?.id
+    : null;
   const canManage = snapshot?.permissions?.manage;
-  const task = tasks.find((item) => String(item.id) === id);
+  const task = section === "assign-work" ? undefined : tasks.find((item) => String(item.id) === id);
   const editing = Boolean(task && editingPath === path);
+  const AssignmentForm = editing ? TaskAssignmentForm : TaskAssignmentFlow;
   const person = (value) =>
     people.find((item) => String(item.id) === String(value))?.name ||
     value ||
@@ -215,7 +220,7 @@ export default function TaskManagementPage() {
                   Refresh
                 </Button>
                 {canManage && section !== "assign-work" && (
-                  <Button onClick={() => { setInitialOwner(task?.ownerId || null); navigate("/assign-work"); }}>
+                  <Button onClick={() => navigate(task ? "/assign-work/" + encodeURIComponent(task.ownerId) : "/assign-work")}>
                     <FilePlus2 />
                     {task ? "Assign new work (same employee)" : "Assign work"}
                   </Button>
@@ -224,7 +229,7 @@ export default function TaskManagementPage() {
             </div>
             {section === "assign-work" || editing ? (
               canManage ? (
-                <TaskAssignmentForm
+                <AssignmentForm
                   key={editing ? task.id : `new-${initialOwner || "any"}`}
                   initial={editing ? task : initialOwner ? {ownerId:initialOwner} : {}}
                   directory={people}

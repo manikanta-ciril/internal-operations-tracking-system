@@ -28,6 +28,7 @@
   gap: 20px;
   padding: 24px 14px;
   background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   border-right: 1px solid var(--line);
 }
 .native-sidebar-brand {
@@ -205,3 +206,77 @@
     transition: none;
   }
 }
+
+/* Keep navigation geometry stable as feature styles load. */
+.employee-workspace .native-employee-sidebar { flex-shrink: 0; }
+.employee-workspace .native-navigation-scroll .native-nav-link {
+  min-height: 41px;
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: flex-start;
+  line-height: 19px;
+}
+.employee-workspace .native-navigation-scroll .native-nav-link span {
+  text-align: left;
+}
+
+/* Shared task-card dimensions across employee and management workspaces. */
+.employee-workspace .management-task-grid,
+.employee-workspace .task-collection:not(.task-collection-list) {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),min(100%,360px)));
+  gap:18px;
+  align-items:stretch;
+}
+.employee-workspace .management-task-card,
+.employee-workspace .task-collection:not(.task-collection-list) .task-card {
+  height:480px;
+  box-sizing:border-box;
+  padding:20px;
+  gap:12px;
+  overflow:hidden;
+}
+.employee-workspace .management-task-card h2,
+.employee-workspace .task-collection:not(.task-collection-list) .task-card-title {
+  height:45px;
+  min-height:45px;
+  overflow:hidden;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+}
+.employee-workspace .management-card-brief,
+.employee-workspace .task-collection:not(.task-collection-list) .task-card-context {
+  height:42px;
+  min-height:42px;
+  overflow:hidden;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+}
+.employee-workspace .management-task-card dl,
+.employee-workspace .employee-task-details {
+  min-height:0;
+}
+.employee-workspace .management-task-card dd,
+.employee-workspace .employee-task-details>span>span:last-child {
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  display:block;
+}
+.employee-workspace .management-task-card footer,
+.employee-workspace .task-collection:not(.task-collection-list) .task-card-bottom {
+  min-height:52px;
+  flex-shrink:0;
+}
+.employee-workspace .management-task-card h2 button {display:inline;text-align:left;}
+
+/* Lead Manager CRM sub-navigation follows the existing sidebar rhythm. */
+.ciril-employee-work .crm-navigation-group summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none;font-size:13px;color:var(--ink)}
+.ciril-employee-work .crm-navigation-group summary::-webkit-details-marker{display:none}
+.ciril-employee-work .crm-navigation-group summary>span{flex:1}
+.ciril-employee-work .crm-navigation-group>div{padding-left:12px}
+.ciril-employee-work .crm-navigation-group summary:focus-visible{outline:2px solid var(--gold-ink);outline-offset:-2px}
+.ciril-employee-work .crm-navigation-group summary:hover{background:var(--gold-soft)}
+
+.employee-workspace .task-card .task-card-bottom-linked{margin-top:auto}

@@ -37,7 +37,9 @@
 .activity-summary-heading p, .activity-summary-heading > span { color:var(--muted); font-size:13px; }
 .activity-split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; }
 .activity-split > section, .activity-previous { height:360px; min-width:0; }
-.activity-current { height:100%; overflow:auto; background:var(--gold-soft); border-radius:10px; padding:20px; }
+.activity-split > section { display:flex; flex-direction:column; }
+.activity-current { flex:1; min-height:0; overflow:auto; background:var(--gold-soft); border-radius:10px; padding:20px; }
+.activity-note { display:grid; gap:6px; }
 .activity-record-heading { color:var(--muted); font-size:13px; margin-bottom:12px; }
 .activity-current h4, .activity-history-item h4 { font-size:16px; margin:0 0 8px; }
 .activity-current p, .activity-history-item p { line-height:1.6; overflow-wrap:anywhere; white-space:pre-wrap; font-size:14px; }
@@ -62,6 +64,8 @@
 .task-rating h3 { font-size:16px; margin:0 0 8px; }
 .rating-stars { display:flex; gap:8px; align-items:center; color:var(--gold-text); margin:12px 0; }
 .rating-stars fieldset { display:flex; gap:8px; margin:0; padding:0; border:0; }
+.task-rating form .rating-stars { flex-direction:column; align-items:flex-start; }
+.task-rating form .rating-stars > strong { order:-1; }
 .rating-option { position:relative; cursor:pointer; padding:4px; }
 .rating-option input:focus-visible + svg { outline:2px solid var(--gold); outline-offset:4px; }
 .rating-note { font-size:14px; margin:10px 0; }
@@ -4511,4 +4515,59 @@ textarea {
 .activity-history-filter > div { position:absolute; right:0; top:34px; }
 .activity-history-filter label { display:grid; gap:6px; font-size:13px; }
 .activity-history-filter select { width:100%; color:var(--foreground); background:var(--card); border:1px solid var(--border); padding:7px; border-radius:6px; }
-@media(max-width:700px) { .activity-split > section { height:auto;max-height:300px; } .activity-previous {height:300px;} }
+@media(max-width:700px) { .activity-split > section { height:300px;max-height:300px; } .activity-previous {height:300px;} }
+
+/* Shared work update fields follow the existing workspace typography and colours. */
+.work-description-label { display:flex; flex-wrap:wrap; align-items:baseline; gap:10px; font-weight:600; color:var(--foreground); }
+.work-description-label span { color:var(--gold-text); font-size:12px; font-weight:500; }
+.work-log-form #working-note { min-height:104px; }
+.work-update-evidence { min-width:0; margin:16px 0; }
+.work-update-evidence summary { display:flex; gap:8px; align-items:center; cursor:pointer; font-weight:500; padding:8px 0; }
+.work-update-evidence summary span { margin-left:auto; color:var(--muted); font-size:12px; }
+.work-update-evidence[open] summary { margin-bottom:10px; }
+.work-update-evidence > label { display:block; margin:14px 0 6px; font-size:14px; }
+.work-update-evidence textarea { width:100%; }
+.work-update-evidence small { display:block; margin-top:6px; color:var(--muted); }
+.work-evidence-link, .recent-work-notes a { display:block; overflow-wrap:anywhere; color:var(--gold-text); text-decoration:underline; margin:6px 0; }
+.report-task-progress { display:flex; align-items:center; gap:8px; min-width:120px; }
+.report-task-progress progress { width:76px; height:7px; accent-color:var(--gold); }
+.report-task-progress strong { font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+.task-card-title{font-size:16px!important}.task-card-context,.task-card-assigned{font-size:13px!important}
+
+/* Employee task cards follow the management queue's compact hierarchy. */
+.task-collection:not(.task-collection-list) {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));
+  gap:18px;
+}
+.task-collection:not(.task-collection-list) .task-card {
+  padding:20px;
+  border-radius:12px;
+  gap:12px;
+}
+.task-collection:not(.task-collection-list) .task-card-title {
+  margin:0;
+  min-height:45px;
+  font-size:16px;
+  line-height:1.4;
+}
+.task-collection:not(.task-collection-list) .task-card-context {
+  margin:0;
+  min-height:40px;
+  font-size:13px;
+  line-height:1.6;
+}
+.employee-task-details {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  font-size:13px;
+}
+.employee-task-details>span {display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere;}
+.employee-task-details>span>span:last-child {display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.employee-task-label {font-size:12px;color:var(--muted);}
+.task-collection:not(.task-collection-list) .task-card-progress {margin-top:auto;padding-top:4px;}
+.task-collection:not(.task-collection-list) .task-card-bottom {margin:0;padding:12px 0 0;width:100%;border-top:1px solid var(--border);}
+.task-card-bottom>span {display:flex;align-items:center;gap:5px;}
+.task-collection-list .employee-task-details {display:none;}

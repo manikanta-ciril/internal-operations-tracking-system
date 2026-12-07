@@ -1,0 +1,50 @@
+/* Hallmark: existing IOTS system; scope: office directory. */
+/* Critique: preserve shared navigation and cards; constrain long contact text. */
+.office-directory .office-profile-grid article{gap:16px}
+.office-profile-grid article>header{display:flex;justify-content:space-between;align-items:center}
+.office-avatar{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--gold-soft);color:var(--gold-ink)}
+.office-profile-grid h2{min-height:0;line-height:1.5}
+.office-location{display:flex;align-items:flex-start;gap:6px;margin-top:7px}
+.office-location svg,.office-contacts svg,.office-verticals svg{flex-shrink:0}
+.office-contacts{display:grid;gap:12px}
+.office-contacts>div{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.office-contacts dt{color:var(--muted);padding-top:2px}
+.office-contacts dd{overflow-wrap:anywhere;line-height:1.6;white-space:pre-line}
+.office-verticals{display:flex;gap:10px;color:var(--muted);line-height:1.6;border-top:1px solid var(--border);padding-top:14px}
+.office-verticals svg{margin-top:3px}
+.office-sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.office-detail-fields{padding:24px}
+.office-edit-form{padding:20px;display:grid;gap:20px}
+.office-edit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.office-edit-fields label{display:grid;gap:8px;font-size:13px;min-width:0}
+.office-edit-fields label:first-child,.office-edit-fields label:last-child{grid-column:1/-1}
+.office-edit-fields input{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:8px;color:var(--ink);background:var(--surface)}
+.office-edit-form footer{display:flex;justify-content:flex-end;gap:10px}
+.office-directory :is(input,select,button):focus-visible,.office-edit-form input:focus-visible{outline:2px solid var(--gold-ink);outline-offset:3px}
+@media(max-width:600px){.office-edit-fields{grid-template-columns:1fr}.office-directory .crm-heading{align-items:stretch}.office-edit-form footer{flex-wrap:wrap}}
+
+.office-vertical-filter{display:grid;gap:8px;font-size:13px;min-width:210px}
+.office-vertical-trigger{justify-content:space-between;min-height:40px;width:100%}
+.office-vertical-popover{z-index:100;background:var(--surface,var(--background));color:var(--ink,var(--foreground));border:1px solid var(--border);border-radius:12px;padding:12px;width:340px;max-width:calc(100vw - 32px);font-size:13px}
+.office-vertical-actions{display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:8px}
+.office-vertical-options{max-height:280px;overflow-y:auto;padding:8px 0}
+.office-vertical-options label{display:flex;align-items:center;gap:10px;padding:10px 6px;cursor:pointer;border-radius:6px}
+.office-vertical-options label:hover{background:var(--gold-soft,var(--accent))}
+.office-vertical-options input{accent-color:var(--gold-ink);width:16px;height:16px;flex-shrink:0}
+.office-vertical-options span{flex:1;overflow-wrap:anywhere}
+.office-vertical-options small{color:var(--muted);white-space:nowrap}
+.office-vertical-popover :is(button,input):focus-visible{outline:2px solid var(--gold-ink);outline-offset:2px}
+@media(max-width:600px){.office-vertical-filter{width:100%;min-width:0}}
+.office-directory .office-vertical-options label{flex-direction:row;min-width:0;width:100%;align-items:center;gap:10px}.office-directory .office-vertical-options input{margin:0}.office-directory .office-vertical-options small{font-size:12px}
+
+.office-directory-actions{display:flex;gap:10px;flex-wrap:wrap}
+.office-profile-grid article{display:grid;grid-template-rows:auto minmax(72px,auto) 1fr auto auto;align-content:start}
+.office-profile-grid .office-verticals{display:grid;gap:10px;margin-top:auto;min-height:144px;align-content:start}
+.office-vertical-heading{display:flex;align-items:center;gap:8px;font-size:12px}
+.office-verticals ul{display:flex;gap:6px;flex-wrap:wrap;align-content:flex-start;list-style:none;padding:0;margin:0}
+.office-verticals li{padding:4px 8px;border-radius:6px;background:var(--gold-soft);color:var(--gold-ink);font-size:12px;overflow-wrap:anywhere}
+.office-profile-grid article>button{margin-top:0;justify-self:start}
+.office-directory .office-contacts{align-content:start;grid-template-rows:repeat(3,minmax(24px,auto))}
+.office-directory .office-contacts>div{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px}
+.office-edit-form .office-vertical-options label{display:flex;flex-direction:row;align-items:center;gap:10px}
+@media(max-width:600px){.office-directory-actions{width:100%}.office-profile-grid .office-verticals{min-height:0}.office-profile-grid article{grid-template-rows:auto auto auto auto auto}}

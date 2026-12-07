@@ -1,57 +1,102 @@
+import {useCrmPermissions} from "./use-crm-permissions";
 import { useEffect, useState } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "../../shared/work-ui/button";
-import "../tasks/management/management.css";
+import Calendar from "../../shared/ui/Calendar";
+import { dateKey, dateLabel } from "../employee-attendance/model";
+import LeadDetails from "./LeadDetails";
+import "./crm.css";
+import { useWorkspaceNavigation } from "../../shared/workspace/navigation-context";
+import Collections from "./Collections";
+import {leadSummary} from "./lead-summary";
+import LeadAccess from "./LeadAccess";
+import CrmSyncStatus from "./CrmSyncStatus";
+import CrmOverview from "./CrmOverview";
 
 export default function CrmPage() {
-  const [detail, setDetail] = useState(null);
-  const [detailError, setDetailError] = useState("");
-  async function openLead(id) {
-    setDetailError("");
-    try {
-      const response = await fetch("/api/auth/crm/leads/" + encodeURIComponent(id), {credentials:"same-origin"});
-      const value = await response.json();
-      if (!response.ok) throw new Error(value.message || "Lead details could not be loaded.");
-      setDetail(value.data);
-    } catch (failure) { setDetailError(failure.message); }
-  }
+  const [completeness,setCompleteness]=useState("ready");
   const [page, setPage] = useState(1);
+  const [date, setDate] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
+  const {path,navigate} = useWorkspaceNavigation();
+  const selectedId = /^\/crm\/leads\/(\d+)$/.exec(path)?.[1];
+  const selection = selectedId ? {id:selectedId} : null;
+  const [detail, setDetail] = useState(null);
+  const [detailError, setDetailError] = useState("");
+  const permissions=useCrmPermissions(selectedId?detail?.permissions:result?.permissions);
+  const assignedOnly=!!(permissions?.lead&&!permissions.manage&&!permissions.chairman);
+
   useEffect(() => {
+    if (selectedId || path === "/crm/overview") return;
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    setResult(null);
-    fetch("/api/auth/crm/leads?page=" + page + "&per_page=25", {signal:controller.signal,credentials:"same-origin"})
+    const query = new URLSearchParams({page:String(page),per_page:"25",completeness});
+    if (date&&!assignedOnly) { query.set("from", date); query.set("to", date); }
+    fetch("/api/auth/crm/leads?" + query, {signal:controller.signal,credentials:"same-origin"})
       .then(async response => {
         const value = await response.json();
         if (!response.ok) throw new Error(value.message || "CRM leads could not be loaded.");
         return value;
-      }).then(setResult).catch(failure => {
-        if (!controller.signal.aborted) setError(failure.message);
-      }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      }).then(value => { if (!controller.signal.aborted) setResult(value); })
+      .catch(failure => { if (!controller.signal.aborted) setError(failure.message); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [page, attempt]);
-  return <section className="task-management">
-    <header className="management-heading"><div><h1>CRM leads</h1><p>Lead records from CIRIL CRM</p></div><Button variant="outline" disabled={loading} onClick={() => setAttempt(value => value + 1)}>Refresh</Button></header>
-    {detailError && <p role="alert">{detailError}</p>}
-    {detail && <section className="management-panel">
-      <div className="management-heading"><h2>Lead {detail.id} / {detail.status}</h2><Button variant="outline" onClick={() => setDetail(null)}>Close details</Button></div>
-      {[["Assigned to", detail.assigned_user], ["Created by", detail.created_by], ["Organisation", detail.organisation],
-        ["Clients", detail.client_details], ["Requirements", detail.requirements_details], ["Financial details", detail.financial_details],
-        ["Brokerage and royalty", detail.brokerage], ["Payments", detail.payments], ["Assignment history", detail.lead_assigns],
-        ["Remarks", detail.lead_remarks_histrory], ["Proposals", detail.proposels], ["Status history", detail.lead_statuses]].map(([label, values]) =>
-        <details key={label}><summary>{label}</summary>{!values || Array.isArray(values) && !values.length ? <p>No records.</p> :
-          (Array.isArray(values) ? values : [values]).map((record, index) => <dl key={index} className="management-filters">{Object.entries(record).filter(([, value]) => value !== null && value !== "").map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ").replace(/([a-z])([A-Z])/g, "$1 $2")}</dt><dd style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd></div>)}</dl>)}</details>)}
-    </section>}
-    {loading && <p role="status">Loading CRM leads?</p>}
-    {error && <p role="alert">{error}</p>}
-    {result && <><p>{result.meta?.total ?? result.data.length} leads</p>
-      <div className="management-table-scroll" tabIndex={0} role="region" aria-label="CRM leads"><table className="management-table"><thead><tr>{["Lead","Status","Assigned to","Organisation","Created",""].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{result.data.map(lead => <tr key={lead.id}><td>{lead.id}</td><td>{lead.status || "Status not mapped"}</td><td>{lead.assigned_user?.name || "Not assigned"}</td><td>{lead.organisation?.companyName || "Not recorded"}</td><td>{lead.created_at || "Not recorded"}</td><td><Button variant="outline" onClick={() => openLead(lead.id)}>View details</Button></td></tr>)}</tbody></table></div>
-      {!result.data.length && <p>No leads found.</p>}
-      <div className="management-actions"><Button variant="outline" disabled={loading || page <= 1} onClick={() => setPage(value => value - 1)}>Previous</Button><span>Page {page}</span><Button variant="outline" disabled={loading || !result.meta || page >= result.meta.last_page} onClick={() => setPage(value => value + 1)}>Next</Button></div>
-    </>}
+  }, [page, date, attempt, selectedId, path, completeness, assignedOnly]);
+  useEffect(() => {
+    if (!selection) return;
+
+    setDetail(null);
+    setDetailError("");
+    const controller = new AbortController();
+    fetch("/api/auth/crm/leads/" + encodeURIComponent(selection.id), {signal:controller.signal,credentials:"same-origin"})
+      .then(async response => {
+        const value = await response.json();
+        if (!response.ok) throw new Error(value.message || "Lead details could not be loaded.");
+        return {...value.data,sync:value.sync,permissions:value.permissions};
+      }).then(value => { if (!controller.signal.aborted) setDetail(value); })
+      .catch(failure => { if (!controller.signal.aborted) setDetailError(failure.message); });
+    return () => controller.abort();
+  }, [selectedId]);
+  const listTitle=assignedOnly?"My assigned leads":"All leads";
+  if (path === "/crm/overview") return <CrmOverview />;
+  if (selectedId) return <section className="crm-workspace crm-lead-page">
+    <Button variant="outline" onClick={() => navigate("/crm")}>Back to {assignedOnly?"assigned leads":"all leads"}</Button>
+    <header className="crm-heading"><div><h1>Lead generated by: {detail ? leadSummary(detail).giverFirm || leadSummary(detail).giver : "Loading"}</h1><div className="crm-identity-chips"><span className="crm-status">Lead {selectedId}</span>{detail && <><span className="crm-status">{leadSummary(detail).vertical}</span><span className="crm-status">{detail.status || "Status not recorded"}</span>{detail.negotiation && <span className="crm-status">{detail.negotiation}</span>}</>}</div></div></header>
+    {detailError ? <p role="alert">{detailError}</p> : detail && String(detail.id) === selectedId ? <>
+      <LeadAccess leadId={selectedId}/>
+      <CrmSyncStatus sync={detail.sync}/>
+      <Collections key={selectedId} leadId={selectedId} />
+      <div className="crm-page-details"><LeadDetails lead={detail} /></div>
+    </> : <p role="status">Loading lead details?</p>}
+  </section>;
+  return <section className="crm-workspace">
+    <header className="crm-heading"><div><h1>{listTitle}</h1><p>{assignedOnly?"Your assigned member follow-ups and collections":"Client requirements, member follow-ups and collections"}</p></div><Button variant="outline" disabled={loading} onClick={() => setAttempt(value => value + 1)}>Refresh</Button></header>
+    <LeadAccess/>
+    <div className={assignedOnly||!permissions?"crm-browser crm-assigned-browser":"crm-browser"}>
+      {permissions&&!assignedOnly&&<aside className="crm-calendar"><h2><CalendarDays size={16} />Created date</h2><Calendar describeDay={() => ({label:"Select date"})} value={date || dateKey()} onChange={value => { setDate(value); setPage(1); }} /><Button variant="outline" onClick={() => { setDate(""); setPage(1); }} disabled={!date}>All dates</Button><p>{date ? dateLabel(date) : "Showing all dates"}</p></aside>}
+      <section className="crm-results" aria-label="Lead results" aria-busy={loading}>
+        <div className="crm-lead-sections" aria-label="Lead completeness">{[["ready","Leads with details"],["incomplete","Needs details"]].map(([value,label])=><Button key={value} variant="outline" aria-pressed={completeness===value} onClick={()=>{setCompleteness(value);setPage(1);}}>{label}</Button>)}</div>
+        {completeness==="incomplete"&&<p className="crm-muted">Client identity or property requirement is missing. Open the lead to review the available information.</p>}
+        <h2>{date ? "Leads created on " + dateLabel(date) : listTitle} <span>{!loading && !error ? result?.meta?.total ?? 0 : ""}</span></h2>
+        <CrmSyncStatus sync={result?.sync}/>
+        {result?.cache && <p className="crm-muted">{result.cache.stale ? "Showing saved CRM data while the request limit resets." : "Saved CRM data"} / {new Date(result.cache.savedAt).toLocaleString("en-IN")}</p>}
+        {loading ? <p role="status">Loading leads?</p> : error ? <p role="alert">{error}</p> : <>
+          <div className="crm-leads">{result?.data.map(lead => {
+            const client = lead.client_details?.[0];
+            return <article className="crm-lead" key={lead.id}><header><span>Lead {lead.id}</span><span className="crm-status">{lead.status || "Status not mapped"}</span></header>
+              <h3>{client?.companyname || [client?.firstname, client?.lastname].filter(Boolean).join(" ") || "Client not recorded"}</h3>
+              <dl><div><dt>Assigned to</dt><dd>{lead.assigned_user?.name || "Not assigned"}</dd></div><div><dt>Member organisation</dt><dd>{lead.organisation?.companyName || "Not recorded"}</dd></div></dl>
+              <footer><span>{lead.created_at ? dateLabel(lead.created_at.slice(0,10)) : "Date not recorded"}</span><Button variant="outline" onClick={() => navigate("/crm/leads/" + lead.id)}>View details<span className="sr-only"> for lead {lead.id}</span></Button></footer>
+            </article>;
+          })}</div>
+          {!result?.data.length && <p className="crm-empty">{assignedOnly?"No assigned leads in this section.":"No leads in this section for the selected dates."}</p>}
+          <div className="crm-pagination"><Button variant="outline" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(value => value - 1)}><ChevronLeft size={18} aria-hidden="true" /></Button><span>Page {page}</span><Button variant="outline" aria-label="Next page" disabled={!result?.meta || page >= result.meta.last_page} onClick={() => setPage(value => value + 1)}><ChevronRight size={18} aria-hidden="true" /></Button></div>
+        </>}
+      </section>
+    </div>
   </section>;
 }

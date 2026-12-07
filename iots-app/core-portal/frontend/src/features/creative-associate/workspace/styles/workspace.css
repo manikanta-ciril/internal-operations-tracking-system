@@ -263,6 +263,24 @@
   :where(body.ciril-employee-work) .col-start-2 {
     grid-column-start: 2;
   }
+  :where(body.ciril-employee-work) .container {
+    width: 100%;
+    @media (width >= 40rem) {
+      max-width: 40rem;
+    }
+    @media (width >= 48rem) {
+      max-width: 48rem;
+    }
+    @media (width >= 64rem) {
+      max-width: 64rem;
+    }
+    @media (width >= 80rem) {
+      max-width: 80rem;
+    }
+    @media (width >= 96rem) {
+      max-width: 96rem;
+    }
+  }
   :where(body.ciril-employee-work) .-mx-1 {
     margin-inline: calc(var(--spacing) * -1);
   }
@@ -1911,12 +1929,21 @@
   height: 360px;
   min-width: 0;
 }
+:where(body.ciril-employee-work) .activity-split > section {
+  display: flex;
+  flex-direction: column;
+}
 :where(body.ciril-employee-work) .activity-current {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   overflow: auto;
   background: var(--gold-soft);
   border-radius: 10px;
   padding: 20px;
+}
+:where(body.ciril-employee-work) .activity-note {
+  display: grid;
+  gap: 6px;
 }
 :where(body.ciril-employee-work) .activity-record-heading {
   color: var(--muted);
@@ -2036,6 +2063,13 @@
   margin: 0;
   padding: 0;
   border: 0;
+}
+:where(body.ciril-employee-work) .task-rating form .rating-stars {
+  flex-direction: column;
+  align-items: flex-start;
+}
+:where(body.ciril-employee-work) .task-rating form .rating-stars > strong {
+  order: -1;
 }
 :where(body.ciril-employee-work) .rating-option {
   position: relative;
@@ -6486,12 +6520,153 @@ body.ciril-employee-work {
 }
 @media (max-width:700px) {
   :where(body.ciril-employee-work) .activity-split > section {
-    height: auto;
+    height: 300px;
     max-height: 300px;
   }
   :where(body.ciril-employee-work) .activity-previous {
     height: 300px;
   }
+}
+:where(body.ciril-employee-work) .work-description-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+:where(body.ciril-employee-work) .work-description-label span {
+  color: var(--gold-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+:where(body.ciril-employee-work) .work-log-form #working-note {
+  min-height: 104px;
+}
+:where(body.ciril-employee-work) .work-update-evidence {
+  min-width: 0;
+  margin: 16px 0;
+}
+:where(body.ciril-employee-work) .work-update-evidence summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 500;
+  padding: 8px 0;
+}
+:where(body.ciril-employee-work) .work-update-evidence summary span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+:where(body.ciril-employee-work) .work-update-evidence[open] summary {
+  margin-bottom: 10px;
+}
+:where(body.ciril-employee-work) .work-update-evidence > label {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 14px;
+}
+:where(body.ciril-employee-work) .work-update-evidence textarea {
+  width: 100%;
+}
+:where(body.ciril-employee-work) .work-update-evidence small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+:where(body.ciril-employee-work) .work-evidence-link, :where(body.ciril-employee-work) .recent-work-notes a {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--gold-text);
+  text-decoration: underline;
+  margin: 6px 0;
+}
+:where(body.ciril-employee-work) .report-task-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 120px;
+}
+:where(body.ciril-employee-work) .report-task-progress progress {
+  width: 76px;
+  height: 7px;
+  accent-color: var(--gold);
+}
+:where(body.ciril-employee-work) .report-task-progress strong {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+:where(body.ciril-employee-work) .task-card-title {
+  font-size: 16px !important;
+}
+:where(body.ciril-employee-work) .task-card-context,:where(body.ciril-employee-work) .task-card-assigned {
+  font-size: 13px !important;
+}
+:where(body.ciril-employee-work) .task-collection:not(.task-collection-list) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,340px),1fr));
+  gap: 18px;
+}
+:where(body.ciril-employee-work) .task-collection:not(.task-collection-list) .task-card {
+  padding: 20px;
+  border-radius: 12px;
+  gap: 12px;
+}
+:where(body.ciril-employee-work) .task-collection:not(.task-collection-list) .task-card-title {
+  margin: 0;
+  min-height: 45px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+:where(body.ciril-employee-work) .task-collection:not(.task-collection-list) .task-card-context {
+  margin: 0;
+  min-height: 40px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+:where(body.ciril-employee-work) .employee-task-details {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+  font-size: 13px;
+}
+:where(body.ciril-employee-work) .employee-task-details>span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:where(body.ciril-employee-work) .employee-task-details>span>span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+:where(body.ciril-employee-work) .employee-task-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+:where(body.ciril-employee-work) .task-collection:not(.task-collection-list) .task-card-progress {
+  margin-top: auto;
+  padding-top: 4px;
+}
+:where(body.ciril-employee-work) .task-collection:not(.task-collection-list) .task-card-bottom {
+  margin: 0;
+  padding: 12px 0 0;
+  width: 100%;
+  border-top: 1px solid var(--border);
+}
+:where(body.ciril-employee-work) .task-card-bottom>span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+:where(body.ciril-employee-work) .task-collection-list .employee-task-details {
+  display: none;
 }
 @property --tw-translate-x {
   syntax: "*";

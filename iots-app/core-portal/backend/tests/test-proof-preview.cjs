@@ -1,0 +1,2 @@
+const {test}=require("node:test");const assert=require("node:assert/strict");const {issuePreview,verifyPreview}=require("../src/crm/proof-preview");
+test("proof preview tokens are bound to the viewer, lead and exact evidence",()=>{const token=issuePreview("chairman","1","proof-1");assert(verifyPreview(token,"chairman","1","proof-1"));for(const args of [["manager","1","proof-1"],["chairman","2","proof-1"],["chairman","1","proof-2"]])assert(!verifyPreview(token,...args));assert(!verifyPreview(token+"tampered","chairman","1","proof-1"));});

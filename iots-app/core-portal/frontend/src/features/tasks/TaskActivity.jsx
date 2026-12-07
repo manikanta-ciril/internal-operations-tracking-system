@@ -1,12 +1,15 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { Clock3, ChevronDown } from "lucide-react";
+import EvidenceFile from "./EvidenceFile";
 import { format } from "./presentation";
 import { orderedActivity, activityHistory } from "./activity-model";
 const display = value => Array.isArray(value) ? value.join(", ") : value == null || value === "" ? "Not set" : String(value);
 function ActivityRow({ event, current }) {
  return <article className={current ? "activity-current" : "activity-history-item"}>
    <div className="activity-record-heading"><h4>{event.action}</h4>{current && <Clock3 size={16} aria-hidden="true" />}</div>
-   <p>{event.detail || event.note || "Work record updated."}</p>
+   <div className="activity-note">{(event.detail || event.note || "Work record updated.").replace(/^(\d+% (?:progress|reported)(?:; \d+ minutes recorded)?\.) /, "$1\n").split(/\r?\n/).map((line, index) => <p key={index}>{line || "\u00a0"}</p>)}</div>
+   {event.attachments?.map(file => <EvidenceFile key={file.id} file={file} />)}
+   {event.links?.filter(link => { try { const url = new URL(link); return url.protocol === "https:" && !url.username && !url.password; } catch { return false; } }).map(link => <a className="work-evidence-link" key={link} href={link} target="_blank" rel="noopener noreferrer">{link}</a>)}
    <div className="activity-person"><strong>{event.by || "System"}</strong><time dateTime={event.at}>{format(event.at)}</time></div>
    {event.changes?.length > 0 && <details><summary>View changes</summary><dl className="activity-changes">{event.changes.map(change=><div key={change.field}><dt>{change.field}</dt><dd>{display(change.before)} → {display(change.after)}</dd></div>)}</dl></details>}
  </article>;

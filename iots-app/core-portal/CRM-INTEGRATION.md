@@ -88,3 +88,43 @@ Core Portal displays named status, assigned user name and organisation, with a V
 crm-api-upload contains the changed PHP controller, middleware, resource configuration and route file for review. Do not replace production routes blindly. TokenController and browser token management still issue leads-only tokens and require a coordinated upgrade before production release. Deploy expanded files and issue crm:read together. Local testing does not validate GoDaddy deployment.
 
 The existing 30-request/minute limiter remains enabled and rejected excess requests during the resource smoke test as expected.
+
+## IOTS collections workflow
+
+CRM navigation now contains Overview and All leads. Lead details use /crm/leads/{id} within the normal portal shell.
+
+IOTS stores expected royalty and received-amount submissions in its own crm_collections table. CRM remains the source of its existing business records. This release writes collection workflow data only into IOTS.
+
+GM/SM can set an expected amount, planned month and mandatory reason. Lead Manager and GM/SM can submit partial collections with a received date, reference, HTTPS evidence link and notes. GM/SM approve or request changes. A submitter cannot approve their own receipt. A requested correction can be submitted as a new receipt; previous decisions remain recorded.
+
+Amounts are INR decimal inputs converted to integer paise. The expected value can be unset. Pending receipts do not reduce outstanding. Approved receipts reduce the lead's outstanding balance. An overcollection produces a negative outstanding amount and needs management reconciliation.
+
+The month view counts expectations by planned month and received/pending amounts by receipt date. These figures can concern different lead cohorts. The month view therefore does not subtract receipts from expectations to claim monthly outstanding.
+
+Writes use a row lock and revision check. Receipt UUIDs make retries idempotent. Expectation changes and review decisions retain actor/date/reason records. Existing approved receipts remain read-only.
+
+Run node database/migrate-collections.js for an existing deployment. The normal task migration also creates the new table. Local migration has been applied. No historical amounts are seeded.
+
+Current evidence input accepts an HTTPS link. File-upload storage, payment-mode fields, collection correction automation and collection exports are future additions.
+
+## Saved CRM JSON
+
+Read responses are stored in .local/crm-cache at the IOTS repository root. This private backend directory is Git-ignored and outside frontend public assets. Cache filenames hash the upstream URL and token so token rotations and scope changes cannot reuse another token's snapshot. Tokens are not written inside snapshots.
+
+Identical reads reuse their JSON for 15 minutes. Concurrent identical requests share one upstream request. Rate-limited refreshes use an older saved response when available and mark it stale, with its saved timestamp. A first request with no saved response can still hit the CRM limit. This is an on-demand response cache, not a full database export. A new date/page/detail requires its first upstream read.
+
+## Database-backed lead synchronisation
+
+Core Portal now serves lead lists, date/completeness filters and joined lead detail from crm_synced_leads in the IOTS database. Viewing or refreshing these screens does not fetch CRM. Collection commands validate lead existence against this synced copy.
+
+The API process checks the worker every minute and starts a full refresh once the last successful sync is 30 minutes old. One database advisory lock prevents two API processes from synchronising the same source concurrently. Requests fetch 100 complete lead records per page with include=details, spaced 2.6 seconds apart. For the current 3,502 leads, a successful refresh takes 36 upstream requests, roughly 1,728 requests/day at 48 refreshes, excluding retries and other resource endpoints.
+
+Every refresh builds a separate generation. The active generation changes only after all pages are imported and the unique row count matches the CRM total. Interrupted and failed runs preserve the last successful generation. Old generations are removed after publication. Reads use a consistent read transaction across state, count and page data. Token and source changes select a separate snapshot namespace.
+
+A full refresh detects deleted records and changes to joined child data even where the lead updated_at timestamp was not updated. The source API does not provide a transactionally frozen multi-page export, so this cannot promise an exact point-in-time CRM snapshot during concurrent CRM changes. Count mismatch fails the publication and retries later.
+
+On 429 the worker waits one minute before retrying, at most four attempts per batch. Only successful full refreshes advance last_success. Screens display sync timestamps and delayed-refresh status.
+
+Startup creates the sync tables through an additive migration. Existing deployments can run node database/migrate-crm-sync.js explicitly. The local CRM and reviewed upload controller must support include=details. Legacy servers without it fail validation rather than replacing a joined snapshot with incomplete data.
+
+Other /resources endpoints retain their existing on-demand JSON response cache. They are not used by the current lead screens and are not part of this lead snapshot job. IOTS expected income, collection submissions and approvals remain live IOTS records.

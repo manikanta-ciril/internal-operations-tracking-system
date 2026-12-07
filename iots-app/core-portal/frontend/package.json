@@ -23,6 +23,7 @@
     "@heroui/scroll-shadow": "2.3.10",
     "@heroui/system": "2.4.7",
     "@heroui/theme": "2.4.10",
+    "@heroui/tooltip": "2.2.7",
     "animejs": "^4.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

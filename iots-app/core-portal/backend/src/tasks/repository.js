@@ -107,8 +107,8 @@ async function audit(connection, task, key) {
       "INSERT INTO employee_notifications(employee_id,title,message) VALUES (?,?,?)",
       [
         recipient,
-        `Task ${entry.action}: ${task.title}`.slice(0, 160),
-        `${task.id}: ${entry.detail}`.slice(0, 500),
+        entry.action === "assign" ? "A new task has been assigned" : `Task ${entry.action}: ${task.title}`.slice(0, 160),
+        entry.action === "assign" ? "" : `${task.id}: ${entry.detail}`.slice(0, 500),
       ],
     );
   if (

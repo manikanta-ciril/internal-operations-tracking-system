@@ -18,10 +18,14 @@ export default function TaskAssignmentForm({
   onSave,
   initial = {},
   onCancel,
+  selectedOwnerId,
+  onOwnerChange,
 }) {
   const [files, setFiles] = useState([]);
   const [fileError, setFileError] = useState("");
-  const [ownerId, setOwnerId] = useState(initial.ownerId || "");
+  const [localOwnerId, setLocalOwnerId] = useState(initial.ownerId || "");
+  const [reviewerId, setReviewerId] = useState(initial.reviewerId || "");
+  const ownerId = selectedOwnerId ?? localOwnerId;
   const users = Array.isArray(directory) ? directory : directory?.users || [];
   const managers = users.filter(
     (person) =>
@@ -51,8 +55,8 @@ export default function TaskAssignmentForm({
     );
   }
   return (
-    <form className="management-form" onSubmit={submit}>
-      <section className="management-panel">
+    <form className="management-form assignment-form" onSubmit={submit}>
+      <section className="management-panel assignment-definition">
         <h2>Define the work</h2>
         <p>Give the employee a clear brief and explain what you will review.</p>
         <div className="management-fields">
@@ -96,6 +100,97 @@ export default function TaskAssignmentForm({
               placeholder="List the files, records or evidence needed. One per line."
             />
           </label>
+        </div>
+        <section className="assignment-review" aria-labelledby="assignment-review-title">
+          <h3 id="assignment-review-title">Review and timing</h3>
+        <div className="management-fields">
+          <label>
+            Accountable employee
+            <select
+              name="ownerId"
+              value={ownerId}
+              onChange={(event) => {
+                if (String(reviewerId) === event.target.value) setReviewerId("");
+                if (onOwnerChange) onOwnerChange(event.target.value);
+                else setLocalOwnerId(event.target.value);
+              }}
+              required
+            >
+              <option value="" disabled={Boolean(selectedOwnerId)}>Choose an employee</option>
+              {users
+                .filter(
+                  (person) =>
+                    !person.oversight &&
+                    person.execute !== false &&
+                    !(person.roles || []).some(
+                      (role) => (role.code || role) === "chairman",
+                    ),
+                )
+                .map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Responsible reviewer
+            <select
+              name="reviewerId"
+              required
+              value={String(reviewerId) === String(ownerId) ? "" : reviewerId}
+              onChange={(event) => setReviewerId(event.target.value)}
+            >
+              <option value="">Choose a manager</option>
+              {managers
+                .filter((person) => String(person.id) !== String(ownerId))
+                .map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+            </select>
+            <small>The owner cannot review their own work.</small>
+          </label>
+          <label>
+            Deadline
+            <input
+              name="due"
+              type="datetime-local"
+              required
+              defaultValue={
+                initial.due
+                  ? new Date(
+                      new Date(initial.due).getTime() -
+                        new Date(initial.due).getTimezoneOffset() * 60000,
+                    )
+                      .toISOString()
+                      .slice(0, 16)
+                  : ""
+              }
+            />
+          </label>
+          <label>
+            Priority
+            <select name="priority" defaultValue={initial.priority || "Normal"}>
+              <option>Normal</option>
+              <option>High</option>
+            </select>
+          </label>
+          <label>
+            Work category
+            <Input
+              name="category"
+              defaultValue={initial.category || "General work"}
+              maxLength={80}
+            />
+          </label>
+        </div>
+        </section>
+      </section>
+      <aside className="management-panel assignment-inputs" aria-labelledby="assignment-inputs-title">
+        <h2 id="assignment-inputs-title">Inputs and evidence</h2>
+        <div className="management-fields">
           <label className="management-wide">
             References and inputs
             <Textarea
@@ -149,89 +244,8 @@ export default function TaskAssignmentForm({
             </span>
           </label>
         </div>
-      </section>
-      <section className="management-panel">
-        <h2>Ownership and timing</h2>
-        <div className="management-fields">
-          <label>
-            Accountable employee
-            <select
-              name="ownerId"
-              value={ownerId}
-              onChange={(event) => setOwnerId(event.target.value)}
-              required
-            >
-              <option value="">Choose an employee</option>
-              {users
-                .filter(
-                  (person) =>
-                    !person.oversight &&
-                    person.execute !== false &&
-                    !(person.roles || []).some(
-                      (role) => (role.code || role) === "chairman",
-                    ),
-                )
-                .map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
-            Responsible reviewer
-            <select
-              name="reviewerId"
-              required
-              defaultValue={initial.reviewerId || ""}
-            >
-              <option value="">Choose a manager</option>
-              {managers
-                .filter((person) => String(person.id) !== String(ownerId))
-                .map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.name}
-                  </option>
-                ))}
-            </select>
-            <small>The owner cannot review their own work.</small>
-          </label>
-          <label>
-            Deadline
-            <input
-              name="due"
-              type="datetime-local"
-              required
-              defaultValue={
-                initial.due
-                  ? new Date(
-                      new Date(initial.due).getTime() -
-                        new Date(initial.due).getTimezoneOffset() * 60000,
-                    )
-                      .toISOString()
-                      .slice(0, 16)
-                  : ""
-              }
-            />
-          </label>
-          <label>
-            Priority
-            <select name="priority" defaultValue={initial.priority || "Normal"}>
-              <option>Normal</option>
-              <option>High</option>
-            </select>
-          </label>
-          <label>
-            Work category
-            <Input
-              name="category"
-              defaultValue={initial.category || "General work"}
-              maxLength={80}
-            />
-          </label>
-        </div>
-      </section>
-      <div className="management-actions">
+      </aside>
+      <div className="management-actions assignment-actions">
         <Button
           type="button"
           variant="outline"

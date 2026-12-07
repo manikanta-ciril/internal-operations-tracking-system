@@ -24,7 +24,7 @@ test("handles upstream rejection and invalid JSON without leaking upstream secre
 });
 test("role denial prevents CRM requests", async () => {
   const endpoints = {};
-  require("../src/crm/routes")({get:(path,handler)=>endpoints[path]=handler}, {pool:{execute:async()=>[[{role_code:"it-system-analyst"}]]}});
+  require("../src/crm/routes")({get:(path,handler)=>endpoints[path]=handler,post:()=>{},patch:()=>{}}, {pool:{execute:async()=>[[{role_code:"it-system-analyst"}]]}});
   let status;
   const res={set(){},status(value){status=value;return this;},json(value){assert.match(value.message,/role/);}};
   await endpoints["/api/auth/crm/leads"]({session:{employee_id:"employee"},params:{},query:{}},res);

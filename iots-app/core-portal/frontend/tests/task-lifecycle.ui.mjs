@@ -51,6 +51,7 @@ let taskId;
 try {
   const gm = await account("ipsheeta");
   await gm.getByRole("link", { name: "Assign work", exact: true }).click();
+  await gm.getByRole("button", { name: "Assign work to Sai Deepthi", exact: true }).click();
   const form = gm.locator(".management-form");
   const title = `Member welcome artwork ${Date.now()}`;
   await form.locator("[name=title]").fill(title);
@@ -131,7 +132,7 @@ try {
   assert.equal(await gm.getByLabel("Switch workspace").count(), 0);
   await change(employee, () => click(employee, "Start task"));
   await employee
-    .getByLabel("What did you do?", { exact: true })
+    .getByLabel(/Describe what you have worked on/)
     .fill("Prepared the first layout and checked the member details.");
   await employee.locator("#work-progress").fill("40");
   await employee.getByLabel("Time spent today", { exact: true }).fill("30");
@@ -146,6 +147,11 @@ try {
     .getByRole("tab", { name: "Files & revisions", exact: true })
     .click();
   async function submit(version) {
+    await employee.getByRole("tab", { name: "Details", exact: true }).click();
+    await employee.getByLabel(/Describe what you have worked on/).fill("All requested work is complete and ready for review.");
+    await employee.locator("#work-progress").fill("100");
+    await change(employee, () => click(employee, "Save work update"));
+    await employee.getByRole("tab", { name: "Files & revisions", exact: true }).click();
     await click(
       employee,
       version === 1 ? "Submit for review" : "Resubmit for review",
@@ -250,10 +256,16 @@ try {
     fullPage: true,
   });
 
-  await employee
-    .getByRole("link", { name: "Daily work report", exact: true })
-    .click();
-  await employee.getByRole("checkbox", { name: new RegExp(title) }).check();
+  const reportTask = await setup("", { title: "Active daily report work", brief: "Document today's active work.", ownerId: fixture.sessions.deepthi.id, reviewerId: fixture.sessions.secondmanager.id, due: "2027-02-04T17:00", criteria: ["Document results"], deliverables: ["Work notes"] });
+  const reportAssigned = await setup(`/${reportTask.id}/actions`, { action: "assign", revision: reportTask.revision });
+  const startReport = await employee.request.post(`${fixture.base}/api/auth/tasks/${reportTask.id}/actions`, { data: { action: "start", revision: reportAssigned.revision }, headers: { "Idempotency-Key": crypto.randomUUID() } });
+  assert(startReport.ok());
+  const startedReport = (await startReport.json()).task;
+  const reportUpdate = await employee.request.post(`${fixture.base}/api/auth/tasks/${reportTask.id}/actions`, { data: { action: "work-update", revision: startedReport.revision, note: "Recorded work for the daily report.", progress: 40 }, headers: { "Idempotency-Key": crypto.randomUUID() } });
+  assert(reportUpdate.ok());
+  await employee.getByRole("link", { name: "Daily work report", exact: true }).click();
+  assert.equal(await employee.getByRole("checkbox", { name: new RegExp(title) }).count(), 0);
+  await employee.getByRole("checkbox", { name: /Active daily report work/ }).check();
   await change(employee, () => click(employee, "Save draft"));
   for (let step = 0; step < 6; step++) await click(employee, "Continue");
   await change(employee, () => click(employee, "Submit to manager"));
@@ -267,9 +279,10 @@ try {
   await reviewer.getByText("View report", { exact: true }).first().click();
   await reviewer
     .locator(".report-review-table")
-    .getByText(title, { exact: true })
+    .getByText("Active daily report work", { exact: true })
     .first()
     .waitFor();
+  await reviewer.getByRole("progressbar", {name: `Reported progress for ${reportTask.id}`}).waitFor();
   const reportDownload = reviewer.waitForEvent("download");
   await click(reviewer, "Download Excel");
   assert.match(

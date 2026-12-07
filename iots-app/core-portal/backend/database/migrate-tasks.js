@@ -1,6 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 async function migrateTasks(connection) {
+  await require("./migrate-collections")(connection);
   const schema = fs.readFileSync(
     path.join(__dirname, "tasks-schema.sql"),
     "utf8",

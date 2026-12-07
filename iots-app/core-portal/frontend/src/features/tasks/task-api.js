@@ -36,6 +36,19 @@ function presentTask(task) {
   };
 }
 
+async function fetchTask(url, options) {
+  const retries = options.method === "GET" ? 2 : 0;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(url, options);
+      if (attempt === retries || ![500, 502, 503, 504].includes(response.status)) return response;
+    } catch (error) {
+      if (error.name === "AbortError" || attempt === retries) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
+  }
+}
+
 export async function taskApi(
   path = "",
   { body, file, headers = {}, signal } = {},
@@ -47,7 +60,7 @@ export async function taskApi(
     commands.set(intent, crypto.randomUUID());
   let response;
   try {
-    response = await fetch(`/api/auth/tasks${path}`, {
+    response = await fetchTask(`/api/auth/tasks${path}`, {
       method: writing ? "POST" : "GET",
       credentials: "same-origin",
       signal,
@@ -68,14 +81,14 @@ export async function taskApi(
   } catch (error) {
     if (error.name === "AbortError") throw error;
     throw new Error(
-      "The server could not be reached. Your input is retained. Retry when connected.",
+      writing ? "The server could not be reached. Your input is retained. Retry when connected." : "The server could not be reached. Your work has not loaded yet. Retry shortly.",
     );
   }
   const data = await response.json().catch(() => ({}));
   if (response.ok || response.status < 500) commands.delete(intent);
   if (!response.ok)
     throw Object.assign(
-      new Error(data.message || "Work could not be saved. Reload and retry."),
+      new Error(data.message || (writing ? "Work could not be saved. Your input is retained. Retry when connected." : "Your work could not be loaded. The server may still be starting. Retry shortly.")),
       { status: response.status },
     );
   if (data.task) data.task = presentTask(data.task);

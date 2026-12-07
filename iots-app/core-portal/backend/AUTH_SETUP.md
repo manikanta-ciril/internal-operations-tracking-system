@@ -41,7 +41,7 @@ component. Admin and Super Admin are placeholders because no names were supplied
 - `.local/mysql-data/` at the repository root: actual MySQL database files.
   These and the portable server are ignored by Git. Do not edit database files manually.
 
-Passwords use salted scrypt hashes. A random session token is sent in an HttpOnly,
+Passwords are stored as salted Argon2id PHC hashes (64 MiB memory, 3 passes, 1 lane, 16-byte random salt and 32-byte output). Node.js 24.7+ with built-in Argon2 support is required. New accounts, password changes and administrative resets use Argon2id. Existing scrypt hashes remain verifiable and are replaced with Argon2id after a successful sign-in using a compare-and-swap update; other users' passwords are not reset. Raw passwords are never stored. A random session token is sent in an HttpOnly,
 SameSite=Strict cookie; MySQL stores its SHA-256 hash and twelve-hour expiry.
 The API checks assigned roles on session reads and role switches. Logout deletes
 the session. Browser refresh restores the session from the API.

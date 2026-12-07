@@ -1,0 +1,10 @@
+/* Hallmark: IOTS membership activity within the existing report builder. */
+/* Critique: source-linked entries stay readable without replacing report steps. */
+.membership-report-activity{padding:20px;margin-bottom:20px;border:1px solid var(--border);border-radius:12px;background:var(--surface);line-height:1.6}
+.membership-report-activity h2{font-size:16px;margin-bottom:12px}
+.membership-report-activity ul{list-style:none;padding:0;max-height:260px;overflow-y:auto;margin:0 0 16px}
+.membership-report-activity li{padding:12px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+.membership-report-activity li:first-child{padding-top:0}
+.membership-report-activity li p{margin:6px 0;color:var(--muted)}
+.membership-report-activity a{color:var(--gold-ink);text-decoration:underline;text-underline-offset:3px}
+.membership-report-activity :is(a,button):focus-visible{outline:2px solid var(--gold-ink);outline-offset:3px}

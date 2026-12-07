@@ -315,6 +315,7 @@ function applyAction(task, actor, body, users) {
       break;
     case "submit": {
       owner(task, actor);
+      requireThat(task.progress === 100, "Report 100% progress before submitting work for review.", 409);
       requireThat(
         ["In progress", "Changes requested"].includes(task.status),
         "Start work or address requested changes before submitting.",
@@ -391,6 +392,8 @@ function applyAction(task, actor, body, users) {
     case "approve":
     case "changes": {
       manager(actor);
+      if (body.action === "approve")
+        requireThat(task.progress === 100, "The employee must report 100% progress before approval.", 409);
       requireThat(
         task.reviewerId === actor.id,
         "Only the named reviewer can make this decision.",
@@ -543,6 +546,7 @@ function applyAction(task, actor, body, users) {
       break;
     case "review-start":
       manager(actor);
+      requireThat(task.progress === 100, "The employee must report 100% progress before review.", 409);
       requireThat(
         task.reviewerId === actor.id && task.ownerId !== actor.id,
         "Only the named independent reviewer can open review.",
@@ -622,7 +626,21 @@ function applyAction(task, actor, body, users) {
       owner(task, actor);
       requireThat(task.status !== "Draft", "Assign this task first.", 409);
       requireThat(task.status !== "Assigned", "Start the task first.", 409);
-      const update = optionalText(body.note);
+      const update = text(body.note, "a description of what you worked on");
+      requireThat(update.length >= 3, "Describe what you have worked on (at least 3 characters).");
+      const fileIds = body.fileIds ?? [];
+      requireThat(Array.isArray(fileIds) && fileIds.length <= 10 && fileIds.every(id =>
+        typeof id === "string" && task.files.some(file => file.id === id && file.uploaderId === actor.id && file.purpose === "evidence")),
+        "Choose up to 10 evidence files uploaded by you for this task.");
+      const links = body.links ?? [];
+      requireThat(Array.isArray(links) && links.length <= 10, "Add up to 10 work links.");
+      for (const link of links) {
+        let url;
+        try { url = new URL(link); } catch { fail("Enter a valid HTTPS work link.", 422); }
+        requireThat(typeof link === "string" && link.length <= 2000 && url.protocol === "https:" && !url.username && !url.password,
+          "Enter a valid HTTPS work link without credentials.");
+      }
+      const attachments = [...new Set(fileIds)].map(id => ({ ...task.files.find(file => file.id === id) }));
       const progress =
         body.progress === undefined ? task.progress : body.progress;
       const minutes = body.minutes === undefined ? 0 : body.minutes;
@@ -659,7 +677,7 @@ function applyAction(task, actor, body, users) {
           409,
         );
       const at = new Date().toISOString();
-      if (update) task.notes.push({ at, text: update, actorId: actor.id });
+      task.notes.push({ at, text: update, actorId: actor.id, attachments, links: [...new Set(links)] });
       task.progress = progress;
       if (minutes > 0) {
         const workDate = new Intl.DateTimeFormat("en-CA", {
@@ -684,7 +702,7 @@ function applyAction(task, actor, body, users) {
         });
         task.effortMinutes += minutes;
       }
-      description = `${progress}% progress${minutes ? `; ${minutes} minutes recorded` : ""}${update ? `. ${update}` : "."}`;
+      description = `${progress}% progress${minutes ? `; ${minutes} minutes recorded` : ""}.${update ? `\n${update}` : ""}`;
       break;
     }
     case "checklist": {
@@ -782,6 +800,10 @@ function applyAction(task, actor, body, users) {
   task.revision += 1;
   task.updatedAt = new Date().toISOString();
   event(task, actor, body.action, description);
+  if (body.action === "work-update") {
+    const update = task.notes.at(-1);
+    Object.assign(task.events.at(-1), { attachments: update.attachments, links: update.links });
+  }
   if (beforeFields) {
     const entry = task.events.at(-1);
     entry.source = "manager-command";

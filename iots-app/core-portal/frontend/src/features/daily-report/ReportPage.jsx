@@ -1,4 +1,6 @@
-﻿import FileUpload from "../../components/ui/file-upload.tsx";
+import MembershipReportActivity from "../crm/MembershipReportActivity.jsx";
+import { isOpenReportTask, openReportEntries } from "./report-task-policy.js";
+import FileUpload from "../../components/ui/file-upload.tsx";
 import { Choice } from "../creative-associate/workspace/WorkspaceUI.jsx";
 import ReportReview from "./ReportReview.jsx";
 import { useEffect, useState } from "react";
@@ -102,14 +104,16 @@ export default function ReportPage({
   const steps = [...reportSections, "Remarks & other work", "Review report"];
   const eligible = state.tasks.filter(
     (t) =>
+      isOpenReportTask(t) &&
       (!t.ownerId || t.ownerId === employee.id) &&
       (!t.createdAt || istDate(new Date(t.createdAt)) <= date),
   );
-  const selected = Object.entries(draft.entries);
   const submitted = Boolean(
     state.serverBacked && savedReports[date]?.state === "Submitted",
   );
-  const groups = reportGroups(draft);
+  const visibleReport = submitted ? draft : { ...draft, entries: openReportEntries(draft.entries, eligible) };
+  const selected = Object.entries(visibleReport.entries);
+  const groups = reportGroups(visibleReport);
   useEffect(() => {
     document.querySelector(".report-step h2")?.focus();
   }, [step]);
@@ -149,7 +153,7 @@ export default function ReportPage({
       if (submit && !selected.length && !draft.other.trim())
         throw Error("Select a task or describe other work before submitting.");
       const record = {
-        ...draft,
+        ...visibleReport,
         savedAt: new Date().toISOString(),
         ...(submit ? { submittedAt: new Date().toISOString() } : {}),
         recipients: state.serverBacked
@@ -270,6 +274,11 @@ export default function ReportPage({
           </div>
         </aside>
         <div className="report-builder">
+          {state.serverBacked&&<MembershipReportActivity date={date} employeeId={employee.id} disabled={submitted||busy} onInclude={items=>{
+            const lines=items.map(item=>`${item.recordTitle} / ${new Date(item.at).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",second:"2-digit"})}: ${item.title}. ${item.message}`).filter(line=>!draft.other.includes(line));
+            if(lines.length)patch({other:[draft.other,...lines].filter(Boolean).join("\n")});
+          }}/>}
+
           {pendingDate && (
             <div role="alert" className="report-unsaved">
               <p>You have unsaved changes. Save before switching dates?</p>
@@ -601,7 +610,7 @@ export default function ReportPage({
             )}
             {step === 6 && (
               <ReportReview
-                report={draft}
+                report={visibleReport}
                 employee={employee}
                 onError={setError}
               />

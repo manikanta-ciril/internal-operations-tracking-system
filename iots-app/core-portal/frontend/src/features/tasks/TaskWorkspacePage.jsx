@@ -24,7 +24,7 @@ export default function TaskWorkspacePage() {
     () => ({ ...user, role: roleLabel }),
     [user, roleLabel],
   );
-  const [browserOnly, setBrowserOnly] = useState(false);
+  const browserOnly = false;
   const repository = useMemo(
     () => createTaskStorage(employee, browserOnly),
     [employee, browserOnly],
@@ -200,12 +200,6 @@ export default function TaskWorkspacePage() {
             >
               Retry
             </button>
-            <Button
-              variant="outline"
-              onClick={() => setBrowserOnly((value) => !value)}
-            >
-              {browserOnly ? "Open shared work" : "Open browser archive"}
-            </Button>
           </>
         )}
       </div>
@@ -275,16 +269,6 @@ export default function TaskWorkspacePage() {
             <span>
               {browserOnly ? "Browser work archive" : "Shared work records"}
             </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setBrowserOnly((value) => !value);
-                navigate("/tasks");
-              }}
-            >
-              {browserOnly ? "Open shared work" : "Open browser archive"}
-            </Button>
             <Button
               variant="ghost"
               size="sm"

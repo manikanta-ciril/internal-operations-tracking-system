@@ -293,6 +293,8 @@ test("authenticated task engine: MySQL lifecycle, separation, evidence, reports 
   ).body.task;
   assert.equal(task.workingDrafts.length, 1);
   assert.equal(task.workingDrafts[0].id, draftId);
+  assert.equal((await action(3, task, "submit", { note: "Too early", fileIds: [fileId] })).code, 409);
+  task = (await action(3, task, "work-update", { progress: 100, note: "All required work is ready for review." })).body.task;
   task = (
     await action(3, task, "submit", {
       note: "Please review",
@@ -385,6 +387,7 @@ test("authenticated task engine: MySQL lifecycle, separation, evidence, reports 
     ).code,
     422,
   );
+  transferred = (await action(6, transferred, "work-update", { progress: 100, note: "Final source is ready for review." })).body.task;
   transferred = (
     await action(6, transferred, "submit", {
       note: "Final source",
@@ -449,6 +452,19 @@ test("authenticated task engine: MySQL lifecycle, separation, evidence, reports 
     other: "",
     proofs: [reportUpload.body.file],
   };
+  task = (await request(3, `/${task.id}`)).body.task;
+  // Either reviewer command may win the concurrency check; close the task before testing report exclusion.
+  if (task.status === "Changes requested") {
+    task = (await action(3, task, "submit", { note: "Ready after review race.", fileIds: [fileId] })).body.task;
+    task = (await action(2, task, "approve", { note: "Accepted after review race.", acceptanceConfirmed: true })).body.task;
+  }
+  assert.equal(task.status, "Completed");
+  assert.equal((await request(3, "/reports", { report, revision: 0, submit: true })).code, 409);
+  let reportTask = (await request(1, "", { ...definition, title: "Active report task" })).body.task;
+  reportTask = (await action(1, reportTask, "assign")).body.task;
+  reportTask = (await action(3, reportTask, "start")).body.task;
+  reportTask = (await action(3, reportTask, "work-update", { note: "Tested the active assignment.", progress: 40 })).body.task;
+  report.entries = { [reportTask.id]: { title: reportTask.title, note: "Recorded today's active work.", proofs: [uploaded.body.file] } };
   const saved = await request(3, "/reports", {
     report,
     revision: 0,
@@ -456,6 +472,7 @@ test("authenticated task engine: MySQL lifecycle, separation, evidence, reports 
   });
   assert.equal(saved.code, 200);
   assert.equal(saved.body.report.state, "Submitted");
+  assert.equal(saved.body.report.entries[reportTask.id].progress, 40);
   assert.equal(
     (await request(1, `/files/${reportUpload.body.file.id}`)).body,
     "Daily evidence",
@@ -502,7 +519,7 @@ test("authenticated task engine: MySQL lifecycle, separation, evidence, reports 
   const [[counts]] = await admin.execute(
     "SELECT COUNT(*) AS count FROM work_tasks",
   );
-  assert.equal(counts.count, 2);
+  assert.equal(counts.count, 3);
   const [[history]] = await admin.execute(
     "SELECT COUNT(*) AS count FROM work_task_events",
   );

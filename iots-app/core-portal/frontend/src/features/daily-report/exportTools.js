@@ -1,3 +1,4 @@
+import { reportProgress } from "./report-task-policy.js";
 import companyLogo from "../../assets/logo.png";
 import { downloadTaskFile, readTaskFile } from "../tasks/task-api.js";
 export const reportRecipients = (report) =>
@@ -45,6 +46,7 @@ export const reportColumns = [
   "Any new tasks assigned or taken up during the day",
   "Remarks",
   "Evidence",
+  "Progress",
 ];
 export function reportRows(report) {
   const day = new Intl.DateTimeFormat("en-IN", {
@@ -66,6 +68,7 @@ export function reportRows(report) {
       e.newToday ? result : "--",
       e.remarks || "--",
       (e.proofs || []).map((p) => p.name).join("; ") || "--",
+      reportProgress(report, id) === null ? "Not recorded" : `${reportProgress(report, id)}%`,
     ];
   });
   if (report.other?.trim() || report.proofs?.length)
@@ -80,6 +83,7 @@ export function reportRows(report) {
       "--",
       "--",
       (report.proofs || []).map((p) => p.name).join("; ") || "--",
+      "--",
     ]);
   return rows;
 }
@@ -210,11 +214,11 @@ export async function exportManualReport(format, report, employee) {
     sheet.addRow([]);
     summary.forEach((text) => {
       const n = sheet.addRow([text]).number;
-      sheet.mergeCells(n, 1, n, 10);
+      sheet.mergeCells(n, 1, n, reportColumns.length);
     });
     sheet.columns.forEach(
       (column, i) =>
-        (column.width = [16, 14, 15, 35, 38, 38, 35, 40, 32, 32][i]),
+        (column.width = [16, 14, 15, 35, 38, 38, 35, 40, 32, 32, 15][i]),
     );
     sheet.eachRow((row) => {
       row.alignment = {
@@ -283,7 +287,7 @@ export async function exportManualReport(format, report, employee) {
       unit: "mm",
       format: "a4",
     });
-    const widths = [18, 22, 20, 32, 34, 34, 30, 35, 26, 26];
+    const widths = [16.83, 20.57, 18.7, 29.92, 31.79, 31.79, 28.05, 32.73, 24.31, 24.31, 18];
     let y = 0,
       page = 0;
     const lineHeight = 3.7;

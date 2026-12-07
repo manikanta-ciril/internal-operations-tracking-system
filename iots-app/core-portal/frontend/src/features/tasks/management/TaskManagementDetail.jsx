@@ -167,7 +167,7 @@ export default function ManagerTask({
                 </Button>
               </div>
             )}
-            {mayReview && review && (
+            {mayReview && review && task.progress === 100 && (
               <div className="management-decision">
                 {!task.reviewOpened && (
                   <Button
@@ -178,7 +178,7 @@ export default function ManagerTask({
                     Start review
                   </Button>
                 )}
-                <Button
+                {task.progress === 100 && <Button
                   disabled={
                     busy ||
                     (task.publicationRequired &&
@@ -188,7 +188,8 @@ export default function ManagerTask({
                 >
                   <CheckCheck />
                   Approve work
-                </Button>
+                </Button>}
+                {task.progress !== 100 && <p>Approval is unavailable until the employee reports 100% progress.</p>}
                 <Button
                   variant="outline"
                   disabled={busy}
