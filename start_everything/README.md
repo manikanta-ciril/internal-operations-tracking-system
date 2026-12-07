@@ -4,6 +4,10 @@ These scripts are for this Windows development machine. Creating or previewing t
 
 For daily startup, double-click **`Start_CIRIL_IOTS.bat` in the repository root**. It starts the latest CRM runtime, CRM MariaDB, IOTS MySQL, IOTS API and frontend, checks readiness, and displays the local URLs. The launcher also verifies an authenticated CRM API read using the existing IOTS `.env` configuration without printing credentials or lead records. Keep the BAT in the repository root; use a Windows shortcut if you want to launch it from the Desktop. Closing the startup window leaves the hidden services running.
 
+To stop the same five services, double-click **`Stop_CIRIL_IOTS.bat` in the repository root**. It verifies the process paths/launcher identities and database shutdown permissions before stopping anything, stops the recognised web/API processes and their recognised watchers, then requests clean SQL shutdowns for both databases. It verifies that ports 5174, 3001, 8080, 3307 and 3306 are closed. Already stopped services are skipped. Unrecognised listeners cause an error; databases are never force-killed. It does not delete records, files or browser data. `powershell -NoProfile -File start_everything/stop-services.ps1 -Preview` checks the process plan without stopping services.
+
+Database shutdown uses the existing local CRM database account from its runtime `.env` and the same local IOTS administrator as `iots-app/scripts/dev.cjs`. If local admin credentials change, supply `CRM_SHUTDOWN_USER`, `CRM_SHUTDOWN_PASSWORD`, `IOTS_SHUTDOWN_USER` and/or `IOTS_SHUTDOWN_PASSWORD` through environment variables. Credentials are not printed or passed on command lines.
+
 ## Batch files
 
 | File | Action |
