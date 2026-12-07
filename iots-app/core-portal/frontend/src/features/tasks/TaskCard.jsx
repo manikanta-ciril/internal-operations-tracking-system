@@ -1,5 +1,4 @@
 import {
-  ArrowUpRight,
   CalendarDays,
   Paperclip,
   ArrowRight,
@@ -18,7 +17,7 @@ import { cn } from "../../shared/work-ui/utils.js";
 export default function TaskCard({ task, now, onOpen }) {
   const policy = useRolePolicy(),
     overdue = reportingState(task, now) === "Overdue";
-  const context =
+  const context = task.sourcePath ? task.brief :
     task.status === "Changes requested"
       ? task.returnNote
       : task.status === "Blocked"
@@ -28,7 +27,7 @@ export default function TaskCard({ task, now, onOpen }) {
         : isInReview(task)
           ? `${reviewLabel(task, policy)} is ${task.reviewOpened ? "reviewing your submission." : "next to review your submission."}`
           : task.brief;
-  const action =
+  const action = task.sourcePath ? "Open task" :
     task.status === "Assigned"
       ? "View brief"
       : task.status === "Changes requested"
@@ -49,44 +48,28 @@ export default function TaskCard({ task, now, onOpen }) {
       aria-label={`${task.title}, ${action}`}
     >
       <span className="task-card-top">
-        <span className="task-card-id">{task.id}</span>
-        <span>{task.category}</span>
-        <ArrowUpRight size={17} />
+        <span className="task-card-id">{task.sourceKind||task.id}</span>
+        <span className="task-card-state"><StatusBadge task={task} /></span>
       </span>
       <strong className="task-card-title">{task.title}</strong>
-      {assignedTime(task) > 0 && (
-        <span className="task-card-assigned">Assigned on {format(new Date(assignedTime(task)).toISOString())}</span>
-      )}
-      <span className="task-card-state">
-        <StatusBadge task={task} />
-        {task.priority === "High" && (
-          <span className="priority-label">High priority</span>
-        )}
-      </span>
       <span className="task-card-context">{context}</span>
-      <span className="task-card-progress">
+      <span className="employee-task-details">
+        <span><CalendarDays size={14} aria-hidden="true" /><span className="employee-task-label">Assigned</span><span>{assignedTime(task) > 0 ? format(new Date(assignedTime(task)).toISOString()) : "Not recorded"}</span></span>
+        <span><CalendarDays size={14} aria-hidden="true" /><span className="employee-task-label">Deadline</span><span className={cn(overdue && "overdue-text")}>{(task.due?(task.sourcePath&&task.due.length===10?new Date(task.due+"T12:00:00").toLocaleDateString("en-IN",{dateStyle:"medium"}):format(task.due)):"Not set")}{overdue && " ? Overdue"}</span></span>
+        <span><span className="employee-task-label">Priority</span><span>{task.priority || "Normal"}</span></span>
+        <span><span className="employee-task-label">Category</span><span>{task.category || "General work"}</span></span>
+      </span>
+      {!task.sourcePath&&<span className="task-card-progress">
         <span>
-          Progress<strong>{task.progress || 0}%</strong>
+          Work progress<strong>{task.progress || 0}%</strong>
         </span>
         <Progress
           value={task.progress || 0}
           aria-label={`${task.title} progress`}
         />
-      </span>
-      <span className="task-card-meta">
-        <span className={cn(overdue && "overdue-text")}>
-          <CalendarDays size={14} />
-          {format(task.due)}
-          {overdue && <strong>Overdue</strong>}
-        </span>
-        <span>
-          <Paperclip size={13} />
-          {task.versions.length}
-          <span className="sr-only">submission versions</span>
-        </span>
-      </span>
-      <span className="task-card-bottom">
-        <span>{task.id}</span>
+      </span>}
+      <span className={cn("task-card-bottom",task.sourcePath&&"task-card-bottom-linked")}>
+        <span>{task.sourcePath ? task.sourceStatus : task.rating ? `Rating ${task.rating.score}/5` : <><Paperclip size={13} /> {task.versions.length} versions</>}</span>
         <strong>
           {action}
           <ArrowRight size={14} />

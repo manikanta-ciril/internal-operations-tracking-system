@@ -258,7 +258,7 @@ export function submitTask(state, id, file, note, now = new Date()) {
   const t = state.tasks.find((t) => t.id === id);
   if (
     !t ||
-    !["Assigned", "In progress", "Changes requested"].includes(t.status)
+    !["In progress", "Changes requested"].includes(t.status)
   )
     throw Error("This task is already in review.");
   if (t.ownerId && t.ownerId !== employeeProfile(state).id)
@@ -267,6 +267,8 @@ export function submitTask(state, id, file, note, now = new Date()) {
     throw Error("Your role cannot submit this task.");
   if (!file?.trim() || !note.trim())
     throw Error("Attach a file or source link and add a submission note.");
+  if (t.progress !== 100)
+    throw Error("Report 100% progress before submitting work for review.");
   const before = { status: t.status, progress: t.progress || 0 };
   t.versions.push({
     number: t.versions.length + 1,
@@ -277,7 +279,6 @@ export function submitTask(state, id, file, note, now = new Date()) {
   t.status = "In review";
   t.reviewStageId = firstReviewer(state).id;
   t.reviewOpened = false;
-  t.progress = 100;
   t.events.push({
     at: now.toISOString(),
     by: employeeProfile(state).name,

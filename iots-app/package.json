@@ -4,6 +4,7 @@
   "private": true,
   "description": "Entry point for IOTS subsystems and local development",
   "scripts": {
+    "reset:tasks": "node scripts/reset-tasks.cjs",
     "dev": "node scripts/dev.cjs",
     "setup": "node scripts/setup.cjs",
     "build": "npm run build --prefix core-portal/frontend",
@@ -13,6 +14,6 @@
     "test:dashboards": "node core-portal/frontend/tests/all-dashboards.cjs && node core-portal/frontend/tests/native-workspace.cjs"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24.7.0"
   }
 }

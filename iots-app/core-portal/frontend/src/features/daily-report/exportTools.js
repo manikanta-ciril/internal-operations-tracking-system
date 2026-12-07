@@ -1,4 +1,13 @@
+import { reportProgress } from "./report-task-policy.js";
 import companyLogo from "../../assets/logo.png";
+import { downloadTaskFile, readTaskFile } from "../tasks/task-api.js";
+export const reportRecipients = (report) =>
+  report.recipients
+    ?.map((recipient) =>
+      typeof recipient === "string" ? recipient : recipient.name,
+    )
+    .filter(Boolean)
+    .join(" / ") || "General Manager / Senior Manager";
 export const reportSections = [
   "Tasks to be done",
   "Tasks completed",
@@ -37,6 +46,7 @@ export const reportColumns = [
   "Any new tasks assigned or taken up during the day",
   "Remarks",
   "Evidence",
+  "Progress",
 ];
 export function reportRows(report) {
   const day = new Intl.DateTimeFormat("en-IN", {
@@ -58,6 +68,7 @@ export function reportRows(report) {
       e.newToday ? result : "--",
       e.remarks || "--",
       (e.proofs || []).map((p) => p.name).join("; ") || "--",
+      reportProgress(report, id) === null ? "Not recorded" : `${reportProgress(report, id)}%`,
     ];
   });
   if (report.other?.trim() || report.proofs?.length)
@@ -72,6 +83,7 @@ export function reportRows(report) {
       "--",
       "--",
       (report.proofs || []).map((p) => p.name).join("; ") || "--",
+      "--",
     ]);
   return rows;
 }
@@ -140,7 +152,7 @@ export async function exportManualReport(format, report, employee) {
         employee.email || "Not provided",
       ],
       ["Report date", report.date],
-      ["Recipient", "General Manager / Senior Manager / Executive"],
+      ["Recipient", reportRecipients(report)],
       [],
       reportColumns,
       ...rows,
@@ -189,8 +201,7 @@ export async function exportManualReport(format, report, employee) {
     sheet.mergeCells("A3:H3");
     sheet.getCell("A3").value = "Report date: " + report.date;
     sheet.mergeCells("A4:H4");
-    sheet.getCell("A4").value =
-      "Recipient: General Manager / Senior Manager / Executive";
+    sheet.getCell("A4").value = "Recipient: " + reportRecipients(report);
     const image = book.addImage({ base64: logo, extension: "png" });
     sheet.mergeCells("I1:J4");
     sheet.addImage(image, {
@@ -203,11 +214,11 @@ export async function exportManualReport(format, report, employee) {
     sheet.addRow([]);
     summary.forEach((text) => {
       const n = sheet.addRow([text]).number;
-      sheet.mergeCells(n, 1, n, 10);
+      sheet.mergeCells(n, 1, n, reportColumns.length);
     });
     sheet.columns.forEach(
       (column, i) =>
-        (column.width = [16, 14, 15, 35, 38, 38, 35, 40, 32, 32][i]),
+        (column.width = [16, 14, 15, 35, 38, 38, 35, 40, 32, 32, 15][i]),
     );
     sheet.eachRow((row) => {
       row.alignment = {
@@ -276,7 +287,7 @@ export async function exportManualReport(format, report, employee) {
       unit: "mm",
       format: "a4",
     });
-    const widths = [18, 22, 20, 32, 34, 34, 30, 35, 26, 26];
+    const widths = [16.83, 20.57, 18.7, 29.92, 31.79, 31.79, 28.05, 32.73, 24.31, 24.31, 18];
     let y = 0,
       page = 0;
     const lineHeight = 3.7;
@@ -294,7 +305,8 @@ export async function exportManualReport(format, report, employee) {
       pdf.text(
         "Report date: " +
           report.date +
-          " | Recipient: General Manager / Senior Manager / Executive",
+          " | Recipient: " +
+          reportRecipients(report),
         130,
         24 + info.length * 4,
         { align: "center" },
@@ -393,7 +405,14 @@ export async function storeProof(file) {
   return { id, name: file.name, type: file.type, size: file.size };
 }
 export async function downloadProof(proof) {
+  if (proof.server) return downloadTaskFile(proof);
   const blob = await proofStore("readonly", (s) => s.get(proof.id));
   if (!blob) throw Error("This proof is not available on this device.");
   saveBlob(blob, proof.name);
+}
+export async function previewProof(proof) {
+  if (proof.server) return readTaskFile(proof, true);
+  const blob = await proofStore("readonly", store => store.get(proof.id));
+  if (!blob) throw new Error("This browser file is not available on this device.");
+  return blob;
 }

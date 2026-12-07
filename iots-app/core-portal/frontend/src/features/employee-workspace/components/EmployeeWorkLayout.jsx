@@ -1,7 +1,13 @@
+import {WorkInboxProvider} from "../WorkInbox";
 import { useEffect, useState } from "react";
-import { ScrollShadow } from "@heroui/scroll-shadow";
+import SidebarScroll from "../../../shared/workspace/SidebarScroll";
 import {
   BriefcaseBusiness,
+  LayoutDashboard,
+  ContactRound,
+  Building2,
+  ChevronDown,
+  Globe,
   MessageSquare,
   History,
   CalendarDays,
@@ -12,7 +18,11 @@ import {
   PanelLeftOpen,
   Menu,
   HelpCircle,
+  Users,
+  FilePlus2,
+  ClipboardCheck,
 } from "lucide-react";
+import { taskCapabilities } from "../../tasks/employee-policy";
 import logo from "../../../assets/logo.png";
 import WorkspaceHeader from "./WorkspaceHeader";
 import { useEmployeeWorkspace } from "../context";
@@ -26,7 +36,7 @@ import {
 } from "../../../shared/work-ui/tooltip";
 import "../styles/employee-work.css";
 import "../../creative-associate/workspace/styles/workspace.css";
-const compactLogo = '/img/icon.png';
+const compactLogo = "/img/icon.png";
 
 const personal = [
   ["/attendance", "Attendance", CalendarDays],
@@ -45,7 +55,7 @@ function SidebarLink({ entry, collapsed, close }) {
   const selected =
     path === to ||
     (to === "/tasks" && path === "/") ||
-    path.startsWith(to + "/");
+    (to !== "/crm" ? path.startsWith(to + "/") : /^\/crm\/leads\//.test(path));
   const link = (
     <WorkspaceLink
       className="native-nav-link"
@@ -68,12 +78,40 @@ function SidebarLink({ entry, collapsed, close }) {
   );
 }
 
-export default function EmployeeWorkLayout({ children, roleSwitcher }) {
+function CrmNavigation({collapsed, close, leadManager}) {
+  const groups = [
+    ["Member Offices", Building2, [
+      ["/crm/offices-directory", "Offices directory", Building2],
+      ["/crm/member-offices", "Office memberships", ClipboardCheck],
+      ...(leadManager?[["/crm", "My assigned leads", ContactRound]]:[]),
+      ["/crm/market-reports", "Market reports", FileText],
+      ["/crm/membership-agreements", "Membership agreements", FileText],
+      ["/crm/dbms-subscriptions", "DBMS subscriptions", ClipboardList],
+    ]],
+    ["Office Space portal", Globe, [
+      ["/crm/listings", "Listings", Building2],
+      ["/crm/enquiries", "Enquiries", MessageSquare],
+    ]],
+  ];
+  return <>
+    <SidebarLink entry={["/crm/overview", "Operations overview", LayoutDashboard]} collapsed={collapsed} close={close}/>
+    {!leadManager&&<SidebarLink entry={["/crm", "All leads", ContactRound]} collapsed={collapsed} close={close}/>}
+    {groups.map(([label, Icon, entries]) => collapsed
+      ? entries.map(entry => <SidebarLink key={entry[0]} entry={entry} collapsed close={close}/> )
+      : <details className="crm-navigation-group" key={label} open>
+        <summary><Icon size={18}/><span>{label}</span><ChevronDown size={15}/></summary>
+        <div>{entries.map(entry => <SidebarLink key={entry[0]} entry={entry} close={close}/>)}</div>
+      </details>)}
+  </>;
+}
+
+export default function EmployeeWorkLayout({ children }) {
   const { user } = useEmployeeWorkspace();
+  const capabilities = taskCapabilities(user);
+  const leadManager = user.activeRole === "lead-manager";
   const { path } = useWorkspaceNavigation();
-  const scrollDestination = path === "/profile" || path.startsWith("/attendance")
-    ? "/profile"
-    : path;
+  const scrollDestination =
+    path === "/profile" || path.startsWith("/attendance") ? "/profile" : path;
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [scrollDestination]);
@@ -122,18 +160,38 @@ export default function EmployeeWorkLayout({ children, roleSwitcher }) {
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
-  const groups = [
-    [
-      user.activeRole === "creative-communication-associate"
-        ? "Creative operations"
-        : "My work",
-      work,
-    ],
-    ["Personal services", personal],
-    ["Reports", [["/report", "Daily work report", FileText]]],
-  ];
+  const groups = capabilities.employee
+    ? [
+        ["My work", work],
+        ["Personal services", personal],
+        ["Reports", [["/report", "Daily work report", FileText]]],
+      ]
+    : [["Personal services", [["/attendance", "Attendance", CalendarDays]]]];
+  if (capabilities.manage)
+    groups.push([
+      "Work management",
+      [
+        ["/employee-directory", "Employee directory", Users],
+        ["/team-work", "Team work", Users],
+        ["/assign-work", "Assign work", FilePlus2],
+        ["/review-queue", "Review queue", ClipboardCheck],
+        ["/work-requests", "Work requests", ClipboardList],
+        ["/team-reports", "Team reports", FileText],
+      ],
+    ]);
+  else if (capabilities.oversight)
+    groups.push([
+      "Operational oversight",
+      [
+        ["/my-actions", "My actions", ClipboardList],
+        ["/team-work", "Team work", Users],
+        ["/team-reports", "Team reports", FileText],
+      ],
+    ]);
+  if (capabilities.manage || capabilities.oversight || user.roles?.some(role => (typeof role === "string" ? role : role.code) === "lead-manager"))
+    groups.push(["CRM", [["/crm/overview", "Overview", LayoutDashboard], ["/crm", capabilities.manage || capabilities.oversight ? "All leads" : "My assigned leads", ContactRound], ...(user.roles?.some(role=>["general-manager","senior-manager","chairman","lead-manager"].includes(typeof role==="string"?role:role.code)) ? [["/crm/member-offices", "Member offices", Building2]] : [])]]);
   return (
-    <TooltipProvider>
+    <WorkInboxProvider key={user.id}><TooltipProvider>
       <div
         className={`native-employee-layout ${collapsed ? "native-collapsed" : ""} ${mobile ? "native-mobile-open" : ""}`}
       >
@@ -158,12 +216,12 @@ export default function EmployeeWorkLayout({ children, roleSwitcher }) {
               )}
             </button>
           </div>
-          <ScrollShadow className="native-navigation-scroll" size={22}>
+          <SidebarScroll className="native-navigation-scroll">
             <nav aria-label="Employee workspace">
               {groups.map(([title, entries]) => (
                 <section key={title}>
                   {!collapsed && <h2>{title}</h2>}
-                  {entries.map((entry) => (
+                  {title === "CRM" ? <CrmNavigation leadManager={leadManager} collapsed={collapsed} close={() => setMobile(false)}/> : entries.map((entry) => (
                     <SidebarLink
                       key={entry[0]}
                       entry={entry}
@@ -174,7 +232,7 @@ export default function EmployeeWorkLayout({ children, roleSwitcher }) {
                 </section>
               ))}
             </nav>
-          </ScrollShadow>
+          </SidebarScroll>
           <div className="native-sidebar-footer">
             <SidebarLink
               entry={["/help", "Help & brand kit", HelpCircle]}
@@ -196,11 +254,10 @@ export default function EmployeeWorkLayout({ children, roleSwitcher }) {
               <Menu size={20} />
             </button>
             <WorkspaceHeader showBrand={false} />
-            {roleSwitcher}
           </div>
           {children}
         </div>
       </div>
-    </TooltipProvider>
+    </TooltipProvider></WorkInboxProvider>
   );
 }

@@ -3,15 +3,8 @@ const {
   requireStage,
   httpError,
 } = require("../auth/session-state");
-const { verify } = require("../auth/passwords");
-const { randomBytes, scrypt } = require("node:crypto");
-const { promisify } = require("node:util");
+const { verify, hashPassword } = require("../auth/passwords");
 const { createLoginLimiter } = require("../auth/login-limiter");
-const hashPassword = async (password) => {
-  const salt = randomBytes(16).toString("hex");
-  const key = await promisify(scrypt)(password, salt, 64);
-  return `${salt}:${key.toString("hex")}`;
-};
 module.exports = (router, { pool }) => {
   const limiter = createLoginLimiter();
   router.get("/api/auth/workspace/time", async (req, res) =>

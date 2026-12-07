@@ -2,6 +2,7 @@
   width: 222px;
   padding: 22px 13px 16px;
   background: #27323a;
+  background: color-mix(in srgb, #27323a 88%, transparent);
   border-right: 1px solid #3b474e;
 }
 

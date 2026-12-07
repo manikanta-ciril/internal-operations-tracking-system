@@ -1,0 +1,36 @@
+.sidebar-scroll {
+  --sidebar-edge: 32px;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+  -ms-overflow-style: none;
+}
+.sidebar-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.sidebar-scroll[data-top-scroll="true"] {
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--sidebar-edge));
+}
+.sidebar-scroll[data-bottom-scroll="true"] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--sidebar-edge)), transparent);
+}
+.sidebar-scroll[data-top-bottom-scroll="true"] {
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--sidebar-edge), #000 calc(100% - var(--sidebar-edge)), transparent);
+}
+.sidebar-scroll:focus-visible { outline: 2px solid var(--gold, #b28d53); outline-offset: -2px; }
+.native-employee-sidebar {
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.native-sidebar-brand, .native-sidebar-footer { flex-shrink: 0; }
+.ca-app .sidebar {
+  overflow: hidden;
+  background: color-mix(in srgb, #27323a 88%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.ca-app .sidebar-header, .ca-app .profile-link { flex-shrink: 0; }

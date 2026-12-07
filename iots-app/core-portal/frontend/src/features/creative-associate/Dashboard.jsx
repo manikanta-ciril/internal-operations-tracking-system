@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import SidebarScroll from '../../shared/workspace/SidebarScroll';
 import ThemeToggle from '../../shared/components/ThemeToggle';
 import { categories, workCatalogue } from './workCatalogue.js';
 import { AttendanceView, RequestsView, InboxView, ProfileView } from './PersonalViews.jsx';
@@ -203,6 +204,7 @@ function Dashboard() {
           <a className="brand" href="#today" onClick={(event) => { event.preventDefault(); navigateTo('today'); }} aria-label="CIRIL dashboard home"><img src="/img/logo.png" alt="CIRIL" /><span>IOTS</span></a>
           <button type="button" className="mobile-menu-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu"><Icon name="close" size={18} /></button>
         </div>
+        <SidebarScroll>
         <nav className="side-nav" aria-label="Creative Associate sections">
           {navLink('today', 'grid')}
           <div className="menu-group">
@@ -214,7 +216,7 @@ function Dashboard() {
             <div className="menu-sublist" id="personal-links" hidden={!openGroups.personal}>{navLink('attendance', 'clock')}{navLink('requests', 'clipboard')}{navLink('inbox', 'inbox')}</div>
           </div>
         </nav>
-        <div className="sidebar-spacer" />
+        </SidebarScroll>
         <a href="#profile" className={`profile-link ${activeSection === 'profile' ? 'active' : ''}`} aria-current={activeSection === 'profile' ? 'page' : undefined} onClick={(event) => { event.preventDefault(); navigateTo('profile'); }}><span className="avatar">AR</span><span><strong>Ananya Rao</strong><small>My profile</small></span><Icon name="arrow" size={15} /></a>
       </aside>
 

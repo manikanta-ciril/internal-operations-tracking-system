@@ -1,3 +1,4 @@
+import { isOpenReportTask } from "./report-task-policy.js";
 import { istDate } from "../tasks/model.js";
 export function dailyReport(state, date = istDate()) {
   const dayOf = (t) => istDate(new Date(t));
@@ -26,17 +27,14 @@ export function dailyReport(state, date = istDate()) {
               "Blocked",
               "In review",
               "Completed",
+              "Cancelled",
             ].includes(e.action),
           )?.action || "Assigned";
       return { ...t, status };
     });
-  const relevant = rows.filter(
-    (t) =>
-      t.status !== "Completed" ||
-      t.events.some((e) => e.action === "Completed" && dayOf(e.at) === date),
-  );
+  const relevant = rows.filter(isOpenReportTask);
   const line = (t) => `${t.id} · ${t.title}`;
-  const notes = state.tasks.flatMap((t) =>
+  const notes = relevant.flatMap((t) =>
     t.notes
       .filter((n) => dayOf(n.at) === date)
       .map((n) => `${t.id}: ${n.text}`),
@@ -60,7 +58,7 @@ export function dailyReport(state, date = istDate()) {
         (t) =>
           `${line(t)}${t.status === "Changes requested" ? " · Corrections needed" : ""}`,
       ),
-    newTasks: rows
+    newTasks: relevant
       .filter((t) => dayOf(t.createdAt) === date)
       .map(line)
       .concat(

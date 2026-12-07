@@ -1,0 +1,108 @@
+const {createHash}=require("node:crypto");
+const {requireThat,date}=require("../crm/collection-policy");
+const {grantClause}=require("../crm/access");
+const parse=value=>typeof value==="string"?JSON.parse(value):value;
+const same=(left,right)=>String(left)===String(right);
+const key=value=>createHash("sha256").update(value).digest("hex");
+const closed=status=>["Completed","Cancelled"].includes(status);
+const day=at=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(at));
+const labels={assign:"New work assigned",reassign:"Work reassigned",update:"Member contact updated",complete:"Follow-up completed",cancel:"Work cancelled",raise:"Payment update submitted to GM/SM",receipt:"Verified payment sent to Chairman",forward:"GM/SM verification recorded",review:"Chairman decision recorded",return:"Payment returned for correction",resubmit:"Corrected payment resubmitted",expectation:"Annual membership fee updated",submit:"Work submitted for review",changes:"Work returned for correction",approve:"Work approved",note:"Work progress updated"};
+function buildEvents({source,title,path,events,actor,audience=true}){
+ return (events||[]).flatMap((event,index)=>{
+  const employee=event.actor??event.actorId;
+  if(!audience||!event.at)return [];
+  const eventKey=key(`${source}:${event.id||index}:${event.at}:${employee}:${event.action}`);
+  return [{id:eventKey,title:labels[event.action]||"Work updated",recordTitle:title,path,at:event.at,actor:employee,actorName:event.name||event.actorName||event.by||"Work coordinator",message:event.note||event.reason||event.detail||"Open the record to review the latest update.",own:same(employee,actor.id)}];
+ });
+}
+async function actorFor(pool,id){
+ const [rows]=await pool.execute("SELECT role_code FROM employee_roles WHERE employee_id=?",[id]);
+ requireThat(rows.length,"Your employee account is unavailable.",403);
+ const roles=rows.map(row=>row.role_code);
+ return {id,lead:roles.includes("lead-manager"),manage:roles.some(role=>["general-manager","senior-manager"].includes(role)),chairman:roles.includes("chairman")};
+}
+async function readInbox(pool,actor){
+ const items=[],events=[];
+ const [tasks]=await pool.execute("SELECT payload FROM work_tasks WHERE status<>'Draft' AND (owner_id=? OR reviewer_id=? OR created_by=? OR JSON_CONTAINS(payload,CAST(? AS JSON),'$.contributorIds'))",[actor.id,actor.id,actor.id,JSON.stringify(actor.id)]);
+ for(const row of tasks){
+  const task=parse(row.payload),path=`/${same(task.ownerId,actor.id)?"tasks":"team-work"}/${encodeURIComponent(task.id)}`;
+  if(!closed(task.status)&&(same(task.ownerId,actor.id)||task.contributorIds?.some(id=>same(id,actor.id))))items.push({id:`task:${task.id}`,kind:"Task",title:task.title,path,status:task.status,dueDate:task.due||null,nextAction:"Open task and record progress",owner:"You"});
+  events.push(...buildEvents({source:`task:${task.id}`,title:task.title,path,events:task.events,actor}));
+ }
+ if(actor.lead||actor.manage||actor.chairman){
+  const [memberships]=await pool.execute("SELECT f.cycle_id,f.payload,o.name FROM membership_followups f JOIN member_offices o ON o.id=SUBSTRING_INDEX(f.cycle_id,'-',1)");
+  const visibleCycles=new Set(),officeNames=new Map();
+  for(const row of memberships){
+   const followup=parse(row.payload),assigned=same(followup.assignedTo,actor.id)&&followup.status!=="Cancelled";
+   if(!actor.manage&&!actor.chairman&&!assigned)continue;
+   visibleCycles.add(row.cycle_id);officeNames.set(row.cycle_id,row.name);
+   const [office,year]=row.cycle_id.split("-"),path=`/crm/member-offices/${office}/${year}`;
+   if(assigned)items.push({id:`membership:${row.cycle_id}`,kind:"Membership follow-up",title:`${row.name} / ${year}`,path,status:followup.status,dueDate:followup.dueDate,assignedAt:[...(followup.history||[])].reverse().find(event=>event.action==="assign")?.at||null,nextAction:followup.type||"Contact member office",instructions:followup.requestNote,owner:"You"});
+   events.push(...buildEvents({source:`membership:${row.cycle_id}`,title:`${row.name} / ${year}`,path,events:followup.history,actor}));
+  }
+  let leadIds=new Set();
+  if(actor.lead&&!actor.manage&&!actor.chairman){
+   const source=require("../crm/sync").sourceKey();
+   const [leads]=await pool.execute("SELECT l.id,l.payload FROM crm_synced_leads l WHERE l.source_key=? AND l.generation=(SELECT generation FROM crm_sync_state WHERE source_key=?) AND "+grantClause(),[source,source,actor.id]);
+   leadIds=new Set(leads.map(row=>String(row.id)));
+   for(const row of leads){
+    const lead=parse(row.payload),client=lead.client_details?.[0];
+    const title=client?.companyname||[client?.firstname,client?.lastname].filter(Boolean).join(" ")||`Lead ${row.id}`;
+    items.push({id:`lead:${row.id}`,kind:"Assigned CRM lead",title:`Lead ${row.id} / ${title}`,path:`/crm/leads/${row.id}`,status:lead.status||"Assigned",dueDate:null,assignedAt:null,nextAction:"Review lead and record the next follow-up",owner:"You"});
+   }
+   const [grants]=await pool.execute("SELECT id,scope_type,scope_value,reason,created_at,granted_by FROM crm_lead_grants WHERE employee_id=? AND revoked_at IS NULL AND scope_type IN ('lead','month-v2')",[actor.id]);
+   for(const grant of grants){
+    const direct=grant.scope_type==="lead",path=direct?`/crm/leads/${grant.scope_value}`:"/crm";
+    events.push(...buildEvents({source:`grant:${grant.id}`,title:direct?`Lead ${grant.scope_value}`:`CRM leads for ${grant.scope_value}`,path,events:[{id:grant.id,action:"assign",actor:grant.granted_by,name:"GM/SM",at:new Date(grant.created_at).toISOString(),note:grant.reason}],actor}));
+   }
+  }
+  for(const membership of [true,false]){
+   const table=membership?"crm_membership_collections":"crm_collections";
+   const [rows]=await pool.execute(`SELECT lead_id,payload FROM ${table}`);
+   for(const row of rows){
+    if(!actor.manage&&!actor.chairman&&!(membership?visibleCycles.has(row.lead_id):leadIds.has(String(row.lead_id))))continue;
+    const pendingRecord=parse(row.payload);
+    const assignedItem=items.find(item=>item.id===(membership?`membership:${row.lead_id}`:`lead:${row.lead_id}`));
+    if(assignedItem&&!closed(assignedItem.status)&&!actor.manage&&!actor.chairman){
+     const returned=(pendingRecord.receipts||[]).find(receipt=>receipt.status==="Changes requested"&&receipt.returnTo==="Lead Manager");
+     const pending=(pendingRecord.receipts||[]).find(receipt=>["Manager review","Pending"].includes(receipt.status));
+     if(returned)Object.assign(assignedItem,{status:"Changes requested",nextAction:"Correct and resubmit payment update"});
+     else if(pending)Object.assign(assignedItem,{status:"In review",nextAction:pending.status==="Manager review"?"Await GM/SM verification":"Await Chairman approval"});
+    }
+    const record=parse(row.payload),path=membership?`/crm/member-offices/${row.lead_id.replace("-","/")}`:`/crm/leads/${row.lead_id}`;
+    const title=membership?`${officeNames.get(row.lead_id)||"Member office"} / ${row.lead_id.split("-")[1]}`:`Lead ${row.lead_id}`;
+    events.push(...buildEvents({source:`${table}:${row.lead_id}`,title,path,events:record.audit,actor}));
+    for(const receipt of record.receipts||[]){
+     const returnedToLead=receipt.status==="Changes requested"&&receipt.returnTo==="Lead Manager";
+     const needsActor=actor.chairman?receipt.status==="Pending":actor.manage?["Manager review","Changes requested"].includes(receipt.status)&&!returnedToLead:returnedToLead&&same(receipt.submittedBy,actor.id);
+     if(needsActor)items.push({id:`${table}:${row.lead_id}:${receipt.id}`,kind:membership?"Membership review":"Royalty review",title,path,status:receipt.status,dueDate:null,nextAction:actor.chairman?"Review payment proof and record decision":returnedToLead?"Correct and resubmit payment update":"Verify payment details and proof",owner:"You"});
+    }
+   }
+  }
+ }
+ const [acknowledged]=await pool.execute("SELECT event_key FROM work_acknowledgements WHERE employee_id=?",[actor.id]);
+ const seen=new Set(acknowledged.map(row=>row.event_key));
+ const uniqueEvents=[...new Map(events.map(event=>[event.id,event])).values()];
+ return {items:[...new Map(items.map(item=>[item.id,item])).values()],alerts:uniqueEvents.filter(event=>!event.own&&!seen.has(event.id)).sort((a,b)=>new Date(a.at)-new Date(b.at)),activity:uniqueEvents.filter(event=>event.own)};
+}
+module.exports=function register(router,{pool}){
+ router.get("/api/auth/workspace/work-inbox",async(req,res)=>{
+  try{
+   const viewer=await actorFor(pool,req.session.employee_id),target=req.query.employeeId?Number(req.query.employeeId):viewer.id;
+   requireThat(Number.isSafeInteger(target)&&(same(target,viewer.id)||viewer.manage||viewer.chairman),"You cannot view another employee's work.",403);
+   const actor=same(target,viewer.id)?viewer:await actorFor(pool,target),result=await readInbox(pool,actor);
+   if(req.query.date){const selected=date(req.query.date);result.activity=result.activity.filter(event=>day(event.at)===selected);}
+   if(!same(target,viewer.id))result.alerts=[];
+   res.set("Cache-Control","no-store").json(result);
+  }catch(error){res.status(error.status||503).json({message:error.status?error.message:"Assigned work could not be loaded. Please retry."});}
+ });
+ router.post("/api/auth/workspace/work-inbox/acknowledge",async(req,res)=>{
+  try{
+   requireThat(typeof req.body?.id==="string"&&/^[a-f0-9]{64}$/.test(req.body.id),"Choose a valid work update.",400);
+   await pool.execute("INSERT IGNORE INTO work_acknowledgements(employee_id,event_key) VALUES (?,?)",[req.session.employee_id,req.body.id]);
+   res.set("Cache-Control","no-store").json({acknowledged:true});
+  }catch(error){res.status(error.status||503).json({message:error.status?error.message:"Acknowledgement could not be saved. Please retry."});}
+ });
+};
+module.exports.readInbox=readInbox;
+module.exports.buildEvents=buildEvents;

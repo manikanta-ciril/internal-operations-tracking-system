@@ -1,3 +1,6 @@
+import {useWorkInbox} from "../employee-workspace/WorkInbox";
+import {useWorkspaceNavigation} from "../../shared/workspace/navigation-context";
+import {linkedTasks} from "./linked-work";
 import creativeArtistFemale from "../creative-associate/workspace/assets/creative-artist-female.svg";
 import creativeArtistMale from "../creative-associate/workspace/assets/creative-artist-male.svg";
 // Designer animation: Priyanshu Rijhwani, https://lottiefiles.com/free-animation/designer-5j1hWRVfcX
@@ -38,6 +41,10 @@ export default function TaskList({
   viewState = {},
   onViewChange,
 }) {
+  const inbox=useWorkInbox();
+  const navigation=useWorkspaceNavigation();
+  const allTasks=[...tasks,...linkedTasks(inbox?.items)];
+  const openTask=id=>{const task=allTasks.find(item=>item.id===id);if(task?.sourcePath)navigation.navigate(task.sourcePath);else onOpen(id);};
   const creative = employee.activeRole === "creative-communication-associate";
   const creativeArtist =
     employee.gender?.toLowerCase() === "male"
@@ -77,7 +84,7 @@ export default function TaskList({
       matches: (t) => t.status === "Completed",
     },
   ];
-  const relevant = tasks.filter((t) =>
+  const relevant = allTasks.filter((t) =>
     view === "work"
       ? true
       : taskGroup(t) === view ||
@@ -109,6 +116,7 @@ export default function TaskList({
           )}
         </div>
       </div>
+
       <div className="work-layout">
         <section className="work-primary" aria-label="Task workspace">
           {view === "work" && (
@@ -123,7 +131,7 @@ export default function TaskList({
                       <Icon size={17} />
                       {label}
                     </span>
-                    <strong>{tasks.filter(matches).length}</strong>
+                    <strong>{allTasks.filter(matches).length}</strong>
                     <span className="summary-description">{description}</span>
                     {creative && creativeArtist && id === "completed" && (
                       <img
@@ -159,7 +167,7 @@ export default function TaskList({
               </h2>
               <span>
                 {shown.length} {shown.length === 1 ? "task" : "tasks"} &middot;
-                Attention first
+                New assignments first
               </span>
             </div>
             <div className="view-switch" aria-label="Work layout">
@@ -203,12 +211,14 @@ export default function TaskList({
               </Button>
             )}
           </div>
+          {inbox?.error&&<p role="alert">Assigned operational work could not be refreshed. <Button variant="outline" onClick={inbox.refresh}>Retry</Button></p>}
+          {inbox?.loading&&<p role="status">Loading assigned operational work...</p>}
           {shown.length ? (
             <div
               className={`task-collection ${layout === "list" ? "task-collection-list" : ""}`}
             >
               {shown.map((task) => (
-                <TaskCard key={task.id} task={task} now={now} onOpen={onOpen} />
+                <TaskCard key={task.id} task={task} now={now} onOpen={openTask} />
               ))}
             </div>
           ) : (

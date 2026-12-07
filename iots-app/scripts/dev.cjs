@@ -3,6 +3,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { checkPorts } = require('./check-ports.cjs');
+const { waitForApi } = require('./wait-for-api.cjs');
 const { createRequire } = require('node:module');
 const backend = path.resolve(__dirname, '../core-portal/backend');
 const frontend = path.resolve(__dirname, '../core-portal/frontend');
@@ -82,6 +83,8 @@ async function main() {
   await run(process.execPath, [path.join(backend, 'database/seed.js')]);
   const api = launch(process.execPath, ['--watch', path.join(backend, 'src/server.js')]);
   api.on('exit', code => { if (!stopping) stop(code || 1); });
+  await waitForApi('http://127.0.0.1:3001/api/health/ready', api);
+  if (stopping) return;
   const vite = launch(process.execPath, [path.join(frontend, 'node_modules/vite/bin/vite.js')], frontend);
   vite.on('exit', code => { if (!stopping) stop(code || 1); });
 }

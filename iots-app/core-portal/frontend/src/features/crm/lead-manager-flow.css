@@ -1,0 +1,13 @@
+/* Hallmark · component: lead access and proof progress · genre: modern-minimal · theme: inherited CIRIL · states: 8 · v2.0.0 */
+/* Critique: keep existing controls; make grant scope and final approval readable without changing the dashboard shell. */
+.crm-proof-progress{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.crm-proof-progress li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;line-height:1.6}
+.crm-proof-progress span{color:var(--muted);overflow-wrap:anywhere}
+.crm-reviewed-collections .crm-review-queue-list article>header{flex-direction:column;align-items:flex-start;gap:8px}
+.crm-reviewed-collections .crm-status{max-width:100%;white-space:normal}
+.crm-access-bar select:focus-visible,.crm-access-bar input:focus-visible,.crm-access-bar button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.crm-access-bar button:active:not(:disabled){transform:translateY(1px)}
+.employee-workspace .crm-access-bar button[data-variant]:disabled{background:var(--surface-soft);color:var(--muted);cursor:not-allowed;opacity:1}
+.employee-workspace .crm-access-bar .crm-access-form-actions>button[data-variant]:disabled{background:var(--surface-soft);color:var(--muted);cursor:not-allowed;opacity:1}
+@media(prefers-reduced-motion:reduce){.crm-access-bar button:active:not(:disabled){transform:none}}
+.dark .crm-access-bar input[type="month"]{color-scheme:dark}

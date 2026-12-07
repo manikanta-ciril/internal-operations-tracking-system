@@ -6,7 +6,7 @@ const { loginUsername } = require('../auth/login-identity');
 const express = require('express');
 const { randomUUID, createHash } = require('node:crypto');
 const pool = require('../database/connection');
-const { verify } = require('../auth/passwords');
+const { verify, upgradeVerifiedPassword } = require('../auth/passwords');
 const { assessLocation } = require('../location/assess');
 const { preparePhoto, storePhoto, photoRoot, photoDetails } = require('../evidence/photos');
 const fs = require('node:fs/promises');
@@ -40,6 +40,7 @@ router.post('/api/auth/login', async (req, res) => {
     await pool.execute('INSERT INTO login_events (employee_id,event) VALUES (?,?)', [employee?.id || null, 'credentials_rejected']);
     return res.status(401).json({ message: 'Username or password is incorrect.' });
   }
+  await upgradeVerifiedPassword(pool, employee, password);
   finishAttempt(true);
   const user = await userData(employee.id);
   if (!user.roles.length) return res.status(403).json({ message: 'No role is assigned to this account.' });
@@ -191,6 +192,9 @@ router.post('/api/auth/role', async (req, res) => {
   res.json({ user: { ...user, activeRole: role, location: req.session.location_json } });
 });
 require('../workspace/routes')(router, { pool });
+require('../workspace/work-inbox')(router, { pool });
+require('../tasks/routes')(router, { pool });
+require('../calendar/plans')(router, { pool });
 require('../messaging/routes')(router, { pool });
 require('../checkout/routes')(router, { pool, userData });
 module.exports = router;

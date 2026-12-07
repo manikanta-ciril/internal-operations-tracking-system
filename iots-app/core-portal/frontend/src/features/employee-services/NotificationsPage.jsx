@@ -19,8 +19,8 @@ export function NotificationList({ compact = false }) {
             key={item.id}
             className={`notification-item ${item.readAt ? "" : "unread"}`}
           >
-            <strong>{item.title}</strong>
-            <p>{item.message}</p>
+            <strong>{/^Task assign:/.test(item.title) ? "A new task has been assigned" : item.title}</strong>
+            {!/^Task assign:|^A new task has been assigned$/.test(item.title) && item.message && <p>{item.message}</p>}
             <time>
               {new Date(item.createdAt).toLocaleString("en-IN", {
                 timeZone: "Asia/Kolkata",
@@ -46,7 +46,7 @@ export function NotificationList({ compact = false }) {
       ) : (
         <div className="notification-empty">
           <strong>You're all caught up</strong>
-          <p>Account and security updates will appear here.</p>
+          <p>Work, collection and account updates will appear here.</p>
         </div>
       )}
     </div>

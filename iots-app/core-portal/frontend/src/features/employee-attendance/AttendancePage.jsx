@@ -1,4 +1,3 @@
-import Calendar from "../../shared/ui/Calendar";
 import { useEmployeeWorkspace } from "../employee-workspace/context";
 import { useWorkspaceNavigation } from "../../shared/workspace/navigation-context";
 
@@ -8,6 +7,7 @@ import { useEffect, useState } from "react";
 import { calendarDate } from "../../shared/ui/calendar-range";
 import useHolidays from "./useHolidays";
 import { DayDetails, HolidaySource } from "./components/HolidayDetails";
+import PlansCalendar from '../employee-plans/PlansCalendar';
 
 export default function AttendancePage() {
   const { data } = useEmployeeWorkspace();
@@ -23,9 +23,8 @@ export default function AttendancePage() {
   return (
     <>
       <div className="attendance-calendar-view">
-        <Calendar
-          key={date.slice(0, 7)}
-          value={date}
+        <PlansCalendar
+          date={date}
           onMonthChange={setVisibleMonth}
           eventsForDay={(key) => holidays.byDate.get(key) || []}
           renderDayDetails={(key) => (
@@ -36,12 +35,12 @@ export default function AttendancePage() {
               error={holidays.error}
             />
           )}
-          onChange={(key) => navigate(`/attendance/${key}`)}
+          onDateChange={(key) => navigate(`/attendance/${key}`)}
           describeDay={(key) =>
             dayRecord(key, data.punches, data.policy.workingDays)
           }
+          footer={<HolidaySource holidays={holidays} />}
         />
-        <HolidaySource holidays={holidays} />
         <p className="quiet">
           Monday–Saturday · Sunday weekly off · Times shown in IST. The last 180
           days of evidence are available here.

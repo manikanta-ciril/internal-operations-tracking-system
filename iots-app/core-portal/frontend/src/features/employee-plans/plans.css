@@ -1,0 +1,82 @@
+/* Hallmark v2 | shape: app screen | theme: existing CIRIL | signature: selected-day work plans */
+/* Critique: compact dates orient the user; the adjacent plan list owns the working space. */
+/* waive F7: shared controls retain CIRIL button affordances; date and plan regions have distinct content and weights. */
+.plans-workspace { color:var(--ink,var(--foreground)); min-width:0; max-width:1200px; margin-inline:auto; }
+.plans-workspace h3,.plans-workspace h4 { overflow-wrap:break-word; min-width:0; margin:0; }
+.plans-workspace h3 { font-size:16px; font-weight:600; }
+.plans-toolbar,.plans-day-pane>header,.plan-entry,.plan-editor header,.plan-editor footer { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.plans-toolbar p,.plans-hint,.plan-entry p { color:var(--muted); font-size:12px; line-height:1.6; margin:8px 0; }
+.plans-filters { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:20px 0; }
+.plans-filters [role=group] { display:flex; flex-wrap:wrap; gap:4px; }
+.plans-filters button { border:1px solid var(--line,var(--border)); padding:8px 12px; border-radius:8px; min-height:36px; background:var(--surface,var(--card)); color:inherit; }
+.plans-filters button[aria-pressed=true] { background:var(--gold-soft); color:var(--gold-ink); border-color:var(--gold); }
+.plans-filters label { display:flex; align-items:center; gap:8px; font-size:12px; }
+.plans-filters select { max-width:160px; }
+.plans-layout { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:24px; align-items:start; }
+.plans-date-pane { min-width:0; padding:20px; background:var(--surface,var(--card)); border:1px solid var(--line,var(--border)); border-radius:12px; }
+.plans-workspace .ui-calendar { max-width:none; margin:0; }
+.plans-workspace .ui-calendar table { width:100%; table-layout:fixed; border-spacing:4px; border-collapse:separate; }
+.plans-workspace .ui-calendar th { font-size:12px; padding:8px 0 12px; }
+.plans-workspace .ui-calendar td { padding:0; height:auto; }
+.employee-workspace .plans-workspace .ui-calendar .calendar-day { width:100%; min-height:80px; height:80px; padding:8px 4px; display:grid; grid-template-rows:20px 14px 14px; gap:4px; align-content:center; justify-items:center; border-radius:8px; }
+.plans-workspace .ui-calendar .calendar-day-status,.plans-workspace .ui-calendar .calendar-event-name { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.plans-workspace .ui-calendar-heading { gap:8px; }
+.plans-workspace .calendar-month-select { display:flex; min-width:0; gap:8px; }
+.plans-workspace .calendar-month-select select { min-width:0; padding:8px; font-size:14px; }
+.plans-workspace .ui-calendar-heading button { flex-shrink:0; width:40px; height:40px; }
+.plans-day-pane { min-width:0; padding:20px; border:1px solid var(--line,var(--border)); border-radius:12px; background:var(--surface,var(--card)); }
+.plans-day-pane>header { align-items:center; flex-wrap:wrap; padding-bottom:16px; border-bottom:1px solid var(--line,var(--border)); }
+.plans-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:240px; gap:12px; text-align:center; color:var(--muted); }
+.plans-empty h4 { color:var(--ink,var(--foreground)); font-size:14px; }
+.plans-empty p { font-size:12px; max-width:36ch; margin:0; }
+.plan-entry { padding:20px 0; border-bottom:1px solid var(--line,var(--border)); }
+.plan-entry:last-child { border-bottom:0; padding-bottom:0; }
+.plan-entry-main { min-width:0; }
+.plan-entry h4 { font-size:14px; margin-top:8px; }
+.plan-entry p { display:flex; align-items:baseline; gap:8px; overflow-wrap:anywhere; }
+.plan-entry p svg { flex-shrink:0; }
+.plan-description { white-space:pre-wrap; }
+.plan-category { display:inline-block; font-size:11px; padding:4px 8px; border-radius:4px; background:var(--surface-soft,var(--background)); color:var(--ink,var(--foreground)); }
+.plan-category[data-category=Meeting] { color:var(--gold-ink); background:var(--gold-soft); }
+.plan-category[data-category="Follow-up"] { border:1px solid var(--gold); }
+.employee-workspace dialog.plan-editor { width:calc(100% - 32px); max-width:560px; max-height:calc(100dvh - 48px); padding:24px; border:1px solid var(--line,var(--border)); border-radius:12px; background:var(--surface,var(--card)); color:var(--ink,var(--foreground)); margin:auto; overflow:auto; }
+.plan-editor fieldset { display:grid; gap:16px; border:0; padding:0; margin:20px 0; }
+.plan-editor label { display:grid; gap:8px; font-size:13px; }
+.plan-time-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.plans-workspace input,.plans-workspace select,.plans-workspace textarea { box-sizing:border-box; min-width:0; max-width:100%; background:var(--surface,var(--card)); color:var(--ink,var(--foreground)); border:1px solid var(--line,var(--border)); border-radius:8px; padding:8px; font:inherit; }
+.plan-editor footer { flex-wrap:wrap; justify-content:flex-end; }
+.plans-workspace button:hover { border-color:var(--gold); }
+.plans-workspace button:active { background:var(--gold-soft); }
+.plans-workspace :is(button,input,select,textarea):focus-visible { outline:2px solid var(--gold-ink); outline-offset:2px; }
+.plans-workspace :is(button,input,select,textarea):disabled { cursor:not-allowed; color:var(--muted); background:var(--surface-soft,var(--background)); }
+.dark .plans-workspace input { color-scheme:dark; }
+.attendance-calendar-view {
+  container: attendance-calendar / inline-size;
+}
+.attendance-calendar-view > .plans-workspace {
+  max-width: none;
+  margin-inline: 0;
+}
+.attendance-calendar-view > .quiet {
+  margin-block-start: 16px;
+}
+.weekly-navigation { display:flex; gap:8px; }
+.weekly-plan-list { padding-inline-start:20px; margin:16px 0; display:grid; gap:12px; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
+.weekly-plan-fields { display:grid; gap:12px; }
+.weekly-plan-fields>div { display:flex; align-items:flex-end; gap:8px; }
+.weekly-plan-fields label { flex:1; min-width:0; }
+@media(max-width:1100px) { .plans-layout { grid-template-columns:minmax(0,1fr); } .plans-date-pane { width:100%; } }
+@media(max-width:600px) { .plans-date-pane { padding:12px; } .employee-workspace .plans-workspace .ui-calendar .calendar-day { height:64px; min-height:64px; padding:8px 2px; grid-template-rows:20px 14px; } .plans-workspace .ui-calendar .calendar-day-status { display:none; } .plans-workspace .calendar-month-select { gap:4px; } .plans-workspace .calendar-month-select select { padding:4px; font-size:12px; } }
+@media(max-width:480px) { .plans-toolbar { flex-wrap:wrap; } .plans-day-pane { padding:16px; } .plan-time-fields { grid-template-columns:1fr; } }
+@media(max-width:600px) { .employee-directory .directory-calendar-layout { grid-template-columns:minmax(0,1fr); } }
+@media(prefers-reduced-motion:reduce) { .plans-workspace * { scroll-behavior:auto; transition:none; animation:none; } }
+@container attendance-calendar (width < 760px) {
+  .attendance-calendar-view .plans-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container attendance-calendar (width >= 760px) {
+  .attendance-calendar-view .plans-layout {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
