@@ -13,6 +13,7 @@ test('assigned work stays scoped, manager/Chairman review owners differ, acknowl
  const record={receipts:[{id:'r',status:'Manager review',submittedBy:3}],audit:[{actor:3,action:'raise',at:'2026-12-07T09:00:00Z',reason:'Payment reported'}]};
  const pool={execute:async(sql)=>{
   if(sql.includes('FROM work_tasks'))return [[]];
+  if(sql.includes('FROM membership_agreements'))return [[]];
   if(sql.includes('FROM membership_followups'))return [[{cycle_id:cycle,name:'Test office',payload:flag}]];
   if(sql.includes('FROM crm_synced_leads'))return [[{id:'42',payload:{status:'Open',client_details:[{companyname:'Sample client'}]}}]];
   if(sql.includes('FROM crm_lead_grants'))return [[]];

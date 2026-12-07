@@ -3,6 +3,7 @@ const server = app.listen(Number(process.env.PORT || 3001), '127.0.0.1', () => c
 const io = require('./messaging/socket')(server, app, require('./database/connection'));
 require("../database/migrate-collections")(require("./database/connection"))
  .then(()=>require("../database/migrate-work-inbox")(require("./database/connection")))
+ .then(()=>require("../database/migrate-agreements")(require("./database/connection")))
  .then(()=>require("../database/migrate-plans")(require("./database/connection")))
  .then(()=>require("./crm/sync").startSync(require("./database/connection")))
  .catch(error=>console.error("CRM sync setup:",error.code||error.message));

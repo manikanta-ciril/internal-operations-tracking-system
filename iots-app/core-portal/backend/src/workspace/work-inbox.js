@@ -12,7 +12,7 @@ function buildEvents({source,title,path,events,actor,audience=true}){
   const employee=event.actor??event.actorId;
   if(!audience||!event.at)return [];
   const eventKey=key(`${source}:${event.id||index}:${event.at}:${employee}:${event.action}`);
-  return [{id:eventKey,title:labels[event.action]||"Work updated",recordTitle:title,path,at:event.at,actor:employee,actorName:event.name||event.actorName||event.by||"Work coordinator",message:event.note||event.reason||event.detail||"Open the record to review the latest update.",own:same(employee,actor.id)}];
+  return [{id:eventKey,title:event.title||labels[event.action]||"Work updated",recordTitle:title,path,at:event.at,actor:employee,actorName:event.name||event.actorName||event.by||"Work coordinator",message:event.note||event.reason||event.detail||"Open the record to review the latest update.",own:same(employee,actor.id)}];
  });
 }
 async function actorFor(pool,id){
@@ -30,6 +30,18 @@ async function readInbox(pool,actor){
   events.push(...buildEvents({source:`task:${task.id}`,title:task.title,path,events:task.events,actor}));
  }
  if(actor.lead||actor.manage||actor.chairman){
+  const [agreements]=await pool.execute('SELECT id,payload FROM membership_agreements');
+  const agreementPolicy=require('../crm/agreement-policy');
+  for(const row of agreements){
+   const record=parse(row.payload);
+   if(!agreementPolicy.canRead(record,actor))continue;
+   const path=`/crm/membership-agreements/${row.id}`,title=`${record.officeName} / ${record.reference}`;
+   const owner=agreementPolicy.owner(record);
+   const mine=owner==='Chairman'?actor.chairman:owner==='GM/SM'?actor.manage:same(record.assignedTo,actor.id)&&!agreementPolicy.final.has(record.status);
+   const assigned=same(record.assignedTo,actor.id)&&!agreementPolicy.final.has(record.status);
+   if(mine||assigned)items.push({id:`agreement:${row.id}`,kind:mine&&!assigned?'Agreement review':'Membership agreement',title,path,status:!mine?'In review':record.status==='Returned for correction'?'Changes requested':record.status,dueDate:record.dueDate,assignedAt:record.history[0]?.at,nextAction:!mine?`Await ${owner}: ${record.status}`:record.status==='Returned for correction'?'Correct the agreement document':`Progress agreement: ${record.status}`,instructions:record.history.at(-1)?.note,owner:mine?'You':owner});
+   events.push(...buildEvents({source:`agreement:${row.id}`,title,path,events:record.history,actor}));
+  }
   const [memberships]=await pool.execute("SELECT f.cycle_id,f.payload,o.name FROM membership_followups f JOIN member_offices o ON o.id=SUBSTRING_INDEX(f.cycle_id,'-',1)");
   const visibleCycles=new Set(),officeNames=new Map();
   for(const row of memberships){

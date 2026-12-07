@@ -24,6 +24,7 @@ const TaskManagementPage = lazy(
 
 const OfficesDirectory = lazy(() => import("../crm/OfficesDirectory"));
 const MemberOffices = lazy(() => import("../crm/MemberOffices"));
+const MembershipAgreements = lazy(() => import("../crm/MembershipAgreements"));
 const CrmPage = lazy(() => import("../crm/CrmPage"));
 const EmployeeDirectory = lazy(() => import("../employee-directory/EmployeeDirectory"));
 
@@ -32,11 +33,12 @@ export default function WorkspaceRoutes() {
   const { path } = useWorkspaceNavigation();
   const capabilities = taskCapabilities(user);
   if(path === "/my-actions")return <AssignedWorkGrid/>;
+  if (/^\/crm\/membership-agreements(?:\/|$)/.test(path) && (capabilities.manage || capabilities.oversight || user.activeRole === 'lead-manager'))
+    return <Suspense fallback={<PageLoading />}><MembershipAgreements /></Suspense>;
   if ((capabilities.manage || capabilities.oversight || user.activeRole === "lead-manager") && path === "/crm/offices-directory")
     return <Suspense fallback={<PageLoading />}><OfficesDirectory /></Suspense>;
   const plannedCrmPages = {
     "/crm/market-reports": "Market reports",
-    "/crm/membership-agreements": "Membership agreements",
     "/crm/dbms-subscriptions": "DBMS subscriptions",
     "/crm/listings": "Listings",
     "/crm/enquiries": "Enquiries",
