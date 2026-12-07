@@ -4,6 +4,7 @@ const io = require('./messaging/socket')(server, app, require('./database/connec
 require("../database/migrate-collections")(require("./database/connection"))
  .then(()=>require("../database/migrate-work-inbox")(require("./database/connection")))
  .then(()=>require("../database/migrate-agreements")(require("./database/connection")))
+ .then(()=>require("../database/migrate-lead-followups")(require("./database/connection")))
  .then(()=>require("../database/migrate-plans")(require("./database/connection")))
  .then(()=>require("./crm/sync").startSync(require("./database/connection")))
  .catch(error=>console.error("CRM sync setup:",error.code||error.message));

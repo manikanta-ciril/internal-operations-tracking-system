@@ -8,6 +8,7 @@ import LeadDetails from "./LeadDetails";
 import "./crm.css";
 import { useWorkspaceNavigation } from "../../shared/workspace/navigation-context";
 import Collections from "./Collections";
+import LeadFollowups from './LeadFollowups';
 import {leadSummary} from "./lead-summary";
 import LeadAccess from "./LeadAccess";
 import CrmSyncStatus from "./CrmSyncStatus";
@@ -26,8 +27,18 @@ export default function CrmPage() {
   const selection = selectedId ? {id:selectedId} : null;
   const [detail, setDetail] = useState(null);
   const [detailError, setDetailError] = useState("");
+  const [followupSummaries,setFollowupSummaries]=useState(null);
   const permissions=useCrmPermissions(selectedId?detail?.permissions:result?.permissions);
   const assignedOnly=!!(permissions?.lead&&!permissions.manage&&!permissions.chairman);
+  useEffect(()=>{
+    if(selectedId||!result?.data?.length)return;
+    const controller=new AbortController();setFollowupSummaries(null);
+    fetch('/api/auth/crm/lead-followups?'+new URLSearchParams({ids:result.data.map(lead=>lead.id).join(',')}),{credentials:'same-origin',signal:controller.signal})
+      .then(async response=>{if(!response.ok)throw new Error('Unavailable');return response.json();})
+      .then(body=>{if(!controller.signal.aborted)setFollowupSummaries(Object.fromEntries(body.data.map(item=>[item.leadId,item])));})
+      .catch(()=>{if(!controller.signal.aborted)setFollowupSummaries(false);});
+    return()=>controller.abort();
+  },[result,selectedId]);
 
   useEffect(() => {
     if (selectedId || path === "/crm/overview") return;
@@ -69,6 +80,7 @@ export default function CrmPage() {
     {detailError ? <p role="alert">{detailError}</p> : detail && String(detail.id) === selectedId ? <>
       <LeadAccess leadId={selectedId}/>
       <CrmSyncStatus sync={detail.sync}/>
+      <LeadFollowups key={`followups-${selectedId}`} leadId={selectedId} lead={detail}/>
       <Collections key={selectedId} leadId={selectedId} />
       <div className="crm-page-details"><LeadDetails lead={detail} /></div>
     </> : <p role="status">Loading lead details?</p>}
@@ -87,9 +99,12 @@ export default function CrmPage() {
         {loading ? <p role="status">Loading leads?</p> : error ? <p role="alert">{error}</p> : <>
           <div className="crm-leads">{result?.data.map(lead => {
             const client = lead.client_details?.[0];
+            const communication=followupSummaries?.[String(lead.id)];
             return <article className="crm-lead" key={lead.id}><header><span>Lead {lead.id}</span><span className="crm-status">{lead.status || "Status not mapped"}</span></header>
               <h3>{client?.companyname || [client?.firstname, client?.lastname].filter(Boolean).join(" ") || "Client not recorded"}</h3>
               <dl><div><dt>Assigned to</dt><dd>{lead.assigned_user?.name || "Not assigned"}</dd></div><div><dt>Member organisation</dt><dd>{lead.organisation?.companyName || "Not recorded"}</dd></div></dl>
+              {followupSummaries&&<dl><div><dt>Last member contact</dt><dd>{communication?.lastContact?dateLabel(communication.lastContact):'Not recorded'}</dd></div><div><dt>Next member follow-up</dt><dd>{communication?.nextFollowup?<>{dateLabel(communication.nextFollowup.dueDate)} · {communication.nextFollowup.ownerName}<br/>{communication.nextFollowup.nextAction}</>:'No follow-up scheduled'}</dd></div></dl>}
+              {followupSummaries===false&&<p className="crm-muted">Open lead details to view communication tracking.</p>}
               <footer><span>{lead.created_at ? dateLabel(lead.created_at.slice(0,10)) : "Date not recorded"}</span><Button variant="outline" onClick={() => navigate("/crm/leads/" + lead.id)}>View details<span className="sr-only"> for lead {lead.id}</span></Button></footer>
             </article>;
           })}</div>

@@ -1,6 +1,7 @@
 const { fetchCrm } = require("./client");
 
 module.exports = function registerCrm(router, { pool }) {
+  require('./lead-followups')(router,{pool});
   require('./agreements')(router,{pool});
   require("./collections")(router, {pool});
   require("./member-offices")(router,{pool});

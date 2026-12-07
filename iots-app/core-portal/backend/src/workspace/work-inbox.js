@@ -68,6 +68,17 @@ async function readInbox(pool,actor){
     events.push(...buildEvents({source:`grant:${grant.id}`,title:direct?`Lead ${grant.scope_value}`:`CRM leads for ${grant.scope_value}`,path,events:[{id:grant.id,action:"assign",actor:grant.granted_by,name:"GM/SM",at:new Date(grant.created_at).toISOString(),note:grant.reason}],actor}));
    }
   }
+  const [communications]=await pool.execute('SELECT lead_id,payload FROM crm_lead_followups');
+  for(const row of communications){
+   if(!actor.manage&&!actor.chairman&&!leadIds.has(String(row.lead_id)))continue;
+   const record=parse(row.payload),path=`/crm/leads/${row.lead_id}`,title=`Lead ${row.lead_id} / Member communication`;
+   const followup=record.open?.[String(actor.id)],assignedItem=items.find(item=>item.id===`lead:${row.lead_id}`);
+   if(followup){
+    if(assignedItem)Object.assign(assignedItem,{dueDate:followup.dueDate,nextAction:followup.nextAction,instructions:`${followup.memberOffice}: ${followup.nextAction}`});
+    else items.push({id:`communication:${row.lead_id}:${actor.id}`,kind:'Lead follow-up',title,path,status:'Open',dueDate:followup.dueDate,nextAction:followup.nextAction,owner:'You'});
+   }
+   events.push(...buildEvents({source:`communication:${row.lead_id}`,title,path,events:(record.history||[]).map(event=>({...event,note:event.channel?`${event.channel} / ${event.memberOffice} / ${event.outcome}: ${event.note}`:event.note})),actor}));
+  }
   for(const membership of [true,false]){
    const table=membership?"crm_membership_collections":"crm_collections";
    const [rows]=await pool.execute(`SELECT lead_id,payload FROM ${table}`);
