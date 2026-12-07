@@ -3,6 +3,7 @@ const path=require('node:path');
 const {accessActor}=require('./access');
 const {requireThat,date}=require('./collection-policy');
 const policy=require('./agreement-policy');
+const {annualPeriod}=require('./agreement-period');
 const evidence=require('./collection-evidence');
 const parse=value=>typeof value==='string'?JSON.parse(value):value;
 const base='/api/auth/crm/membership-agreements';
@@ -29,7 +30,7 @@ module.exports=function register(router,{pool}) {
     requireThat(employee,'Select a Lead & Operations Manager.');
     requireThat(typeof body.reference==='string'&&body.reference.trim().length>=3&&body.reference.length<=100,'Enter an agreement reference (3–100 characters).');
     requireThat(typeof body.note==='string'&&body.note.trim().length>=3&&body.note.length<=2000,'Enter preparation instructions.');
-    const startDate=date(body.startDate),endDate=date(body.endDate);requireThat(endDate>=startDate,'Validity end must be on or after the start date.');
+    const {startDate,endDate}=annualPeriod(body.startDate,body.endDate);
     const id=body.eventId,record={officeId:String(office.id),officeName:office.name,reference:body.reference.trim(),startDate,endDate,dueDate:date(body.dueDate),assignedTo:employee.id,assignedName:employee.name,status:'Preparation',documents:[],history:[{id:randomUUID(),action:'assign',title:'Membership agreement assigned',actor:user.id,name:user.name,at:new Date().toISOString(),note:body.note.trim(),status:'Preparation',assignedTo:employee.id}]};
     let document;
     try {

@@ -32,7 +32,7 @@ try{
  await mount();await page.getByRole('heading',{name:'No agreements recorded yet'}).waitFor();
  await page.getByRole('button',{name:'New agreement',exact:true}).click();
  await page.getByLabel('Member office',{exact:true}).last().selectOption('7');await page.getByLabel('Agreement reference').fill('AGR-2026-01');
- await page.getByLabel('Valid from').fill('2026-01-01');await page.getByLabel('Valid until').fill('2026-12-31');await page.getByLabel('Next action due').fill('2026-12-15');await page.getByLabel('Preparation instructions').fill('Prepare the annual membership agreement.');await page.getByRole('button',{name:'Save update'}).click();await page.getByRole('heading',{name:'Agreement details',exact:true}).waitFor();
+ await page.getByLabel('Valid from').fill('2026-01-01');assert.equal(await page.getByLabel('Valid until').inputValue(),'2026-12-31');await page.getByLabel('Next action due').fill('2026-12-15');await page.getByLabel('Preparation instructions').fill('Prepare the annual membership agreement.');await page.getByRole('button',{name:'Save update'}).click();await page.getByRole('heading',{name:'Agreement details',exact:true}).waitFor();
  const upload=()=>page.getByLabel('Document',{exact:true}).setInputFiles({name:'agreement.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 test fixture')});
  await page.getByRole('button',{name:'Upload draft',exact:true}).click();
  fs.mkdirSync('test-results/agreements',{recursive:true});

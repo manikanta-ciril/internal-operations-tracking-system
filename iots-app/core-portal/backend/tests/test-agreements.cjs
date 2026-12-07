@@ -7,6 +7,17 @@ const lead={id:3,name:'Lead & Operations Manager',lead:true},manager={id:2,name:
 const fresh=()=>({assignedTo:3,assignedName:lead.name,status:'Preparation',documents:[],history:[]});
 function move(record,action,user,extra={},document){return apply(record,{action,eventId:randomUUID(),note:'Reviewed the document and recorded the next step.',dueDate:'2026-12-12',...extra},user,null,document);}
 const doc={id:'file',name:'agreement.pdf',url:'/file',type:'application/pdf'};
+test('annual membership dates handle anniversaries and leap years and reject monthly terms',async()=>{
+ const {annualPeriod}=require('../src/crm/agreement-period');
+ const {annualEnd,nextRenewal}=await import('../../frontend/src/features/crm/agreement-period.js');
+ for(const [start,end,renewal] of [['2026-01-01','2026-12-31','2027-01-01'],['2026-12-08','2027-12-07','2027-12-08'],['2024-02-29','2025-02-28','2025-03-01'],['2023-03-01','2024-02-29','2024-03-01']]){
+  assert.deepEqual(annualPeriod(start,end),{startDate:start,endDate:end});
+  assert.equal(annualEnd(start),end);assert.equal(nextRenewal(end),renewal);
+ }
+ assert.throws(()=>annualPeriod('2026-12-08','2027-01-07'),{status:422});
+ assert.throws(()=>annualPeriod('2026-02-30'));
+ assert.equal(annualEnd(''),'');assert.equal(nextRenewal(''),'');
+});
 test('routine agreement completes through GM/SM without unnecessary Chairman approval',()=>{
  const record=fresh();assert.throws(()=>move(record,'submit',lead));
  move(record,'uploadDraft',lead,{},doc);move(record,'submit',lead);assert.equal(owner(record),'GM/SM');

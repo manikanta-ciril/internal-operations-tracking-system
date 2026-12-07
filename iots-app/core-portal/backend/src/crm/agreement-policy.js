@@ -1,4 +1,5 @@
 const {requireThat, date} = require('./collection-policy');
+const {annualPeriod}=require('./agreement-period');
 const same = (a,b) => String(a) === String(b);
 const editable = new Set(['Preparation','Returned for correction']);
 const final = new Set(['Fully signed','Archived','Rejected']);
@@ -32,8 +33,7 @@ function apply(record,body,user,employee,document) {
   const action=body.action;
   if(action==='edit'){
     requireThat(typeof body.reference==='string'&&body.reference.trim().length>=3&&body.reference.length<=100,'Enter an agreement reference (3–100 characters).');
-    const start=date(body.startDate),end=date(body.endDate);requireThat(end>=start,'Validity end must be on or after start.');
-    Object.assign(record,{reference:body.reference.trim(),startDate:start,endDate:end});
+    Object.assign(record,{reference:body.reference.trim(),...annualPeriod(body.startDate,body.endDate)});
   }
   if(['assign','sent','followup','return','chairmanReturn','escalate','legal'].includes(action)) record.dueDate=date(body.dueDate);
   if(action==='assign') {
