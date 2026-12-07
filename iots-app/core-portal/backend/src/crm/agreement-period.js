@@ -6,4 +6,5 @@ function annualPeriod(start,end){
   requireThat(end===undefined||end===endDate,'Membership agreements use an annual term. The end date must match 12 months from the start date.');
   return {startDate,endDate};
 }
-module.exports={annualPeriod};
+const businessToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+module.exports={annualPeriod,businessToday};

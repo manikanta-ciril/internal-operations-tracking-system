@@ -23,6 +23,16 @@ async function actorFor(pool,id){
 }
 async function readInbox(pool,actor){
  const items=[],events=[];
+ const operationsPolicy=require('../operations/policy'),operationDefinitions=require('../operations/definitions').definitions;
+ const [operationRows]=await pool.execute('SELECT id,payload FROM operations_records');
+ for(const row of operationRows){
+  const record=parse(row.payload);if(!operationsPolicy.canRead(record,actor))continue;
+  const path=`${operationDefinitions[record.module].route}/${row.id}`,title=record.title;
+  const mine=record.review==='GM/SM'?actor.manage:record.review==='Chairman'?actor.chairman:record.hold?actor.manage:same(record.ownerId,actor.id);
+  const directoryRecord=['vendor','clientProfile'].includes(record.type);
+  if(!operationsPolicy.isClosed(record)&&(!directoryRecord||record.followup)&&(mine||same(record.ownerId,actor.id)))items.push({id:`operation:${row.id}`,kind:'Operational work',title,path,status:record.returnReason?'Changes requested':record.review&&!mine?'In review':'Open',dueDate:record.dueDate,assignedAt:record.createdAt,nextAction:record.followup?.nextAction||(record.review?`Review ${record.stage}`:`Progress ${record.stage}`),instructions:record.returnReason||record.events.at(-1)?.note,owner:mine?'You':operationsPolicy.currentOwner(record)});
+  events.push(...buildEvents({source:`operation:${row.id}`,title,path,events:record.events,actor}));
+ }
  const [tasks]=await pool.execute("SELECT payload FROM work_tasks WHERE status<>'Draft' AND (owner_id=? OR reviewer_id=? OR created_by=? OR JSON_CONTAINS(payload,CAST(? AS JSON),'$.contributorIds'))",[actor.id,actor.id,actor.id,JSON.stringify(actor.id)]);
  for(const row of tasks){
   const task=parse(row.payload),path=`/${same(task.ownerId,actor.id)?"tasks":"team-work"}/${encodeURIComponent(task.id)}`;
@@ -90,7 +100,7 @@ async function readInbox(pool,actor){
      const returned=(pendingRecord.receipts||[]).find(receipt=>receipt.status==="Changes requested"&&receipt.returnTo==="Lead Manager");
      const pending=(pendingRecord.receipts||[]).find(receipt=>["Manager review","Pending"].includes(receipt.status));
      if(returned)Object.assign(assignedItem,{status:"Changes requested",nextAction:"Correct and resubmit payment update"});
-     else if(pending)Object.assign(assignedItem,{status:"In review",nextAction:pending.status==="Manager review"?"Await GM/SM verification":"Await Chairman approval"});
+     else if(pending)Object.assign(assignedItem,{status:"In review",owner:pending.status==="Manager review"?"GM/SM":"Chairman",nextAction:pending.status==="Manager review"?"Await GM/SM verification":"Await Chairman approval"});
     }
     const record=parse(row.payload),path=membership?`/crm/member-offices/${row.lead_id.replace("-","/")}`:`/crm/leads/${row.lead_id}`;
     const title=membership?`${officeNames.get(row.lead_id)||"Member office"} / ${row.lead_id.split("-")[1]}`:`Lead ${row.lead_id}`;

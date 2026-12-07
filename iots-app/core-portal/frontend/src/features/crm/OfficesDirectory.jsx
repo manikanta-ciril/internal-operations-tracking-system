@@ -4,11 +4,12 @@ import {Button} from "../../shared/work-ui/button";
 import {officeVerticals,officeVerticalNames,formatOfficeVerticals} from "./office-verticals";
 import OfficeVerticalFilter from "./OfficeVerticalFilter";
 import CollectionDialog,{IconAction} from "./CollectionDialog";
+import {useWorkspaceNavigation} from '../../shared/workspace/navigation-context';
 import "./crm.css";
 import "./member-offices.css";
 import "./office-directory.css";
 
-const labels={name:"Member office",zone:"Zone",location:"Location",contactNames:"Contact names",emails:"Email",phones:"Phone",verticals:"Verticals"};
+const labels={name:"Member office",zone:"Zone",location:"Location",contactNames:"Contact names",emails:"Email",phones:"Phone",verticals:"Verticals",address:"Office address",joinedDate:"Joining date",representatives:"Office representatives"};
 const verticalsOf=office=>officeVerticals(office.verticals);
 async function request(url,options){
  const response=await fetch(url,{credentials:"same-origin",...options});
@@ -30,7 +31,7 @@ function EditOffice({office,onClose,onSave}){
   <form onSubmit={save} className="office-edit-form">
    <p className="crm-muted">Updates apply to the shared office directory.</p>
    <div className="office-edit-fields">{Object.entries(labels).filter(([key])=>key!=="verticals").map(([key,label])=><label key={key}>{label}
-    <input value={draft[key]} required={key==="name"||(creating&&["zone","location"].includes(key))} disabled={busy} maxLength={{name:500,zone:100,location:200,phones:1000}[key]||2000} onChange={event=>setDraft({...draft,[key]:event.target.value})}/>
+    <input type={key==='joinedDate'?'date':'text'} value={draft[key]||''} required={key==="name"||(creating&&["zone","location"].includes(key))} disabled={busy} maxLength={{name:500,zone:100,location:200,phones:1000}[key]||2000} onChange={event=>setDraft({...draft,[key]:event.target.value})}/>
    </label>)}</div>
    <OfficeVerticalFilter disabled={busy} items={[...new Set([...officeVerticalNames,...officeVerticals(draft.verticals)])].map(id=>({id}))} selected={new Set(officeVerticals(draft.verticals))} onChange={values=>setDraft({...draft,verticals:formatOfficeVerticals([...values].join(" / "))})}/>
    <p className="crm-muted">Selected verticals: {draft.verticals||"None selected"}</p>
@@ -40,6 +41,7 @@ function EditOffice({office,onClose,onSave}){
  </CollectionDialog>;
 }
 export default function OfficesDirectory(){
+ const {navigate}=useWorkspaceNavigation();
  const [result,setResult]=useState(null),[error,setError]=useState(""),[attempt,setAttempt]=useState(0);
  const [search,setSearch]=useState(""),[zone,setZone]=useState(""),[selectedVerticals,setSelectedVerticals]=useState(new Set());
  const [editing,setEditing]=useState(null),[selected,setSelected]=useState(null),[notice,setNotice]=useState("");
@@ -70,6 +72,7 @@ export default function OfficesDirectory(){
    <dl className="office-contacts">{[[ContactRound,"Contact",office.contactNames],[Mail,"Email",office.emails],[Phone,"Phone",office.phones]].map(([Icon,label,value])=><div key={label}><dt><Icon size={15} aria-hidden="true"/><span className="office-sr-only">{label}</span></dt><dd>{value||"Not recorded"}</dd></div>)}</dl>
    <div className="office-verticals"><span className="office-vertical-heading"><Layers3 size={15} aria-hidden="true"/>Verticals</span><ul aria-label={`${office.name} verticals`}>{verticalsOf(office).map(value=><li key={value}>{value}</li>)}</ul>{!verticalsOf(office).length&&<span>Not recorded</span>}</div>
    <Button variant="outline" onClick={()=>setSelected(office)}>View office details</Button>
+   <Button variant="outline" onClick={()=>navigate(`/crm/offices-directory/${office.id}`)}>Open office workspace</Button>
   </article>)}</div>
   {selected&&<CollectionDialog title={selected.name} onClose={()=>setSelected(null)}><dl className="crm-fields office-detail-fields">{Object.entries(labels).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{selected[key]||"Not recorded"}</dd></div>)}</dl></CollectionDialog>}
   {editing&&<EditOffice key={editing.id||"new-office"} office={editing} onClose={()=>setEditing(null)} onSave={office=>{setResult(previous=>({...previous,data:(previous.data.some(item=>item.id===office.id)?previous.data.map(item=>item.id===office.id?office:item):[...previous.data,office]).sort((a,b)=>a.name.localeCompare(b.name))}));setEditing(null);setNotice(`${office.name}: changes saved.`);}}/>}

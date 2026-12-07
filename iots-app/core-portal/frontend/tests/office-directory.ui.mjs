@@ -15,10 +15,11 @@ try{
  await page.evaluate(async()=>{
   const React=(await import('/node_modules/.vite/deps/react.js')).default;
   const dom=await import('/node_modules/.vite/deps/react-dom_client.js');
+  const {Navigation}=await import('/src/shared/workspace/navigation-context.js');
   const {default:Directory}=await import('/src/features/crm/OfficesDirectory.jsx');
   document.body.innerHTML='<div id="directory-test" class="employee-workspace"></div>';
   const style=document.createElement('style');style.textContent='body{margin:0;background:#f8f7f4}.employee-workspace{--surface:#fff;--ink:#202830;--muted:#62655f;--border:#e5e3dc;--gold-ink:#805c32;--gold-soft:#f0e9de;padding:24px;font:14px sans-serif}.employee-workspace *{box-sizing:border-box}';document.head.append(style);
-  (dom.createRoot||dom.default.createRoot)(document.getElementById('directory-test')).render(React.createElement(Directory));
+  (dom.createRoot||dom.default.createRoot)(document.getElementById('directory-test')).render(React.createElement(Navigation.Provider,{value:{navigate:()=>{}}},React.createElement(Directory)));
  });
  await page.getByRole('heading',{name:'Orimark Services',exact:true}).waitFor();
  assert.equal(await page.locator('.office-profile-grid article').count(),2);

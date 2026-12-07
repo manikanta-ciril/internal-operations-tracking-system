@@ -100,3 +100,10 @@ test('update route rejects stale writes and access violations before persisting'
  roles=[{role_code:'lead-manager',name:'Other lead manager'}];request.body.revision=4;request.session.employee_id=4;
  res=response();await routes['post /api/auth/crm/membership-agreements/:id'](request,res);assert.equal(res.code,403);assert.equal(written,0);assert.equal(rolledBack,2);
 });
+
+test('linked renewal keeps the previous annual chain and type during edits',()=>{
+ const record={...fresh(),previousAgreementId:'prior',startDate:'2027-01-01',endDate:'2027-12-31',agreementType:'Renewal'};
+ assert.throws(()=>move(record,'edit',lead,{reference:'Renewal 2027',startDate:'2027-02-01',endDate:'2028-01-31',agreementType:'Renewal'}));
+ assert.throws(()=>move(record,'edit',lead,{reference:'Renewal 2027',startDate:record.startDate,endDate:record.endDate,agreementType:'New membership'}));
+ move(record,'edit',lead,{reference:'Renewal 2027',startDate:record.startDate,endDate:record.endDate,agreementType:'Renewal'});assert.equal(record.agreementType,'Renewal');
+});

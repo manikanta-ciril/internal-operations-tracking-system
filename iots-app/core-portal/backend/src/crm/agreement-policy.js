@@ -1,9 +1,9 @@
 const {requireThat, date} = require('./collection-policy');
-const {annualPeriod}=require('./agreement-period');
+const {annualPeriod,businessToday}=require('./agreement-period');
 const same = (a,b) => String(a) === String(b);
 const editable = new Set(['Preparation','Returned for correction']);
 const final = new Set(['Fully signed','Archived','Rejected']);
-const eventTitles={uploadSupporting:'Agreement supporting document added',edit:'Agreement details updated',assign:'Membership agreement assigned',uploadDraft:'Agreement draft uploaded',submit:'Agreement submitted for review',sent:'Agreement sent to member',followup:'Agreement follow-up recorded',partial:'Partial signature recorded',uploadSigned:'Signed copy submitted for review',approve:'Agreement review approved',return:'Agreement returned for correction',legal:'Legal review requested',legalComplete:'Legal response recorded',escalate:'Agreement escalated to Chairman',chairmanApprove:'Chairman approved agreement decision',chairmanReturn:'Agreement returned to GM/SM',reject:'Agreement rejected',hold:'Agreement put on hold',resume:'Agreement resumed',archive:'Agreement archived'};
+const eventTitles={acknowledge:'Member acknowledged agreement',designateFinal:'Final signed agreement designated',uploadSupporting:'Agreement supporting document added',edit:'Agreement details updated',assign:'Membership agreement assigned',uploadDraft:'Agreement draft uploaded',submit:'Agreement submitted for review',sent:'Agreement sent to member',followup:'Agreement follow-up recorded',partial:'Partial signature recorded',uploadSigned:'Signed copy submitted for review',approve:'Agreement review approved',return:'Agreement returned for correction',legal:'Legal review requested',legalComplete:'Legal response recorded',escalate:'Agreement escalated to Chairman',chairmanApprove:'Chairman approved agreement decision',chairmanReturn:'Agreement returned to GM/SM',reject:'Agreement rejected',hold:'Agreement put on hold',resume:'Agreement resumed',archive:'Agreement archived'};
 function canRead(record,user) { return user.manage || user.chairman || same(record.assignedTo,user.id); }
 function actions(record,user) {
   const result=[];
@@ -25,6 +25,8 @@ function actions(record,user) {
   if(user.manage&&!final.has(record.status)&&record.status!=='On hold') result.push('hold');
   if(user.manage&&record.status==='On hold') result.push('resume');
   if(user.manage&&record.status==='Fully signed') result.push('archive');
+  if((lead||user.manage)&&['Awaiting signature','Partially signed'].includes(record.status)&&!record.acknowledgedDate)result.push('acknowledge');
+  if(user.manage&&['Fully signed','Archived'].includes(record.status)&&record.documents.some(doc=>doc.kind==='Signed copy'))result.push('designateFinal');
   return result;
 }
 function apply(record,body,user,employee,document) {
@@ -33,7 +35,9 @@ function apply(record,body,user,employee,document) {
   const action=body.action;
   if(action==='edit'){
     requireThat(typeof body.reference==='string'&&body.reference.trim().length>=3&&body.reference.length<=100,'Enter an agreement reference (3–100 characters).');
+    if(record.previousAgreementId)requireThat(body.startDate===record.startDate&&body.endDate===record.endDate,'Linked renewal dates follow the previous annual agreement and cannot be changed.');
     Object.assign(record,{reference:body.reference.trim(),...annualPeriod(body.startDate,body.endDate)});
+    if(body.agreementType){requireThat(['New membership','Renewal','Addendum'].includes(body.agreementType),'Select the agreement type.');requireThat(!record.previousAgreementId||body.agreementType==='Renewal','A linked renewal must retain its Renewal type.');record.agreementType=body.agreementType;}
   }
   if(['assign','sent','followup','return','chairmanReturn','escalate','legal'].includes(action)) record.dueDate=date(body.dueDate);
   if(action==='assign') {
@@ -52,7 +56,19 @@ function apply(record,body,user,employee,document) {
     requireThat(draft.version>(record.returnedDocumentVersion||0),'Upload a corrected draft before resubmitting.');
     record.status='Internal review';
   }
-  if(action==='approve')record.status=record.status==='Signed copy under review'?'Fully signed':'Ready to send';
+  if(action==='approve'){
+    const signing=record.status==='Signed copy under review';
+    const document=[...record.documents].reverse().find(item=>item.kind===(signing?'Signed copy':'Draft'));
+    requireThat(document,'Upload the document version being approved.');
+    if(signing){record.finalDocumentId=document.id;record.completedAt=new Date().toISOString();}
+    else record.approvedDraftId=document.id;
+    record.status=signing?'Fully signed':'Ready to send';
+  }
+  if(action==='designateFinal'){
+    requireThat(record.documents.some(doc=>doc.id===body.documentId&&doc.kind==='Signed copy'),'Select a signed-copy version.');record.finalDocumentId=body.documentId;
+  }
+  if(action==='acknowledge'){record.acknowledgedDate=date(body.acknowledgedDate);requireThat(record.acknowledgedDate<=businessToday(),'Acknowledgement cannot be in the future.');}
+  if(action==='followup'){record.lastFollowupDate=date(body.contactDate||businessToday());requireThat(record.lastFollowupDate<=businessToday(),'Contact date cannot be in the future.');}
   if(action==='return'){record.correctionKind=(record.status==='Signed copy under review'||record.status==='Legal review'&&record.resumeStatus==='Signed copy under review')?'Signed copy':'Draft';record.returnedDocumentVersion=record.documents.length;record.status='Returned for correction';}
   if(action==='sent') {
     requireThat(typeof body.contact==='string'&&body.contact.trim().length>=3&&body.contact.length<=300,'Record the member contact or email.');

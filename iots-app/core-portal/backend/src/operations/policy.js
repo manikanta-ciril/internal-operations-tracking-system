@@ -1,0 +1,186 @@
+const {createHash}=require('node:crypto');
+const {date,requireThat}=require('../crm/collection-policy');
+const {definitions,verticals}=require('./definitions');
+const same=(a,b)=>String(a)===String(b);
+const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+function schema(record){const value=definitions[record.module]?.types[record.type];requireThat(value,'Choose a valid operational record type.',400);return value;}
+function canRead(record,user){return user.manage||user.chairman||same(record.ownerId,user.id)||same(record.createdBy,user.id)||record.contributors?.some(id=>same(id,user.id));}
+function canWork(record,user){return user.manage||same(record.ownerId,user.id)||record.contributors?.some(id=>same(id,user.id))||user.lead&&same(record.createdBy,user.id);}
+function isClosed(record){return schema(record).finalStages.includes(record.stage);}
+function currentOwner(record){return isClosed(record)?'Completed':record.hold?'GM/SM':record.review==='GM/SM'?'GM/SM':record.review==='Chairman'?'Chairman':record.ownerName;}
+function cleanText(value,label,max=2000){requireThat(typeof value==='string'&&value.trim().length>=2&&value.length<=max,`Enter ${label} (2-${max} characters).`);return value.trim();}
+function valuesFor(def,input){
+ requireThat(input&&typeof input==='object'&&!Array.isArray(input),'Enter record details.');
+ const result={};
+ for(const field of def.fields){
+  let value=input[field.key];
+  if(value===undefined||value===null||value===''){requireThat(!field.required,`Enter ${field.label}.`);continue;}
+  if(['offices','records','leads'].includes(field.type)){
+   if(typeof value==='string')value=value.split(/[\s,]+/).filter(Boolean);
+   requireThat(Array.isArray(value)&&value.length<=100,`Select up to 100 ${field.label}.`);
+   value=[...new Set(value.map(String))];
+   requireThat(value.every(id=>field.type==='offices'||field.type==='leads'?/^\d{1,32}$/.test(id):uuid(id)),`Choose valid ${field.label}.`);
+   requireThat(!field.required||value.length,`Select ${field.label}.`);
+  }else{
+   requireThat(typeof value==='string'&&value.length<=5000,`Enter valid ${field.label}.`);value=value.trim();
+   if(field.type==='date'){
+    date(value);
+    if(['receivedDate','discussionDate','sharedDate','publishedDate','actualDelivery','confirmationDate','acknowledgedDate','responseDate','clientRepliedDate','uploadDate','confirmedDate','orderDate','distributionDate','deliveryDate','detailsSharedDate'].includes(field.key))requireThat(value<=today(),`${field.label} cannot be in the future.`);
+   }
+   if(field.type==='year')requireThat(/^20\d{2}$/.test(value),`Enter a year from 2000 to 2099 for ${field.label}.`);
+   if(field.type==='number')requireThat(/^\d{1,9}(\.\d{1,3})?$/.test(value),`Enter a non-negative number for ${field.label}.`);
+   if(field.type==='money')requireThat(/^\d{1,9}(\.\d{1,2})?$/.test(value),`Enter a non-negative INR amount for ${field.label}.`);
+   if(field.type==='select')requireThat(field.options.includes(value),`Select ${field.label}.`);
+   if(field.type==='url'){let url;try{url=new URL(value);}catch{}requireThat(url&&['https:','http:'].includes(url.protocol)&&!url.username&&!url.password,`Enter a valid HTTP(S) URL for ${field.label}.`);}
+   if(field.type==='email')requireThat(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),`Enter a valid email for ${field.label}.`);
+   if(field.type==='office')requireThat(/^\d{1,32}$/.test(value),`Select ${field.label}.`);
+   if(field.type==='record')requireThat(uuid(value),`Select ${field.label}.`);
+  }
+  result[field.key]=value;
+ }
+ if(result.subscriptionStart||result.subscriptionEnd){
+  requireThat(result.subscriptionStart&&result.subscriptionEnd,'Record both annual subscription dates.');
+  requireThat(require('../crm/agreement-period').annualPeriod(result.subscriptionStart).endDate===result.subscriptionEnd,'DBMS renewal dates must describe an annual term.');
+ }
+ if(result.deliveredQuantity&&result.damagedQuantity)requireThat(Number(result.damagedQuantity)<=Number(result.deliveredQuantity),'Damaged quantity cannot exceed delivered quantity.');
+ return result;
+}
+function nextStages(record){
+ const def=schema(record);
+ const branches={
+  submission:{Received:['Verification','Clarification required'],'Clarification required':['Verification']},
+  project:{Proofreading:['Finalisation','Corrections']},
+  vertical:{'Contact attempted':['Follow-up','Outcome recorded']},
+  client:{'Office coordination':['Follow-up','Outcome recorded']}
+ };
+ if(record.module==='member-audits'&&record.stage==='Findings recorded')return ['Verification pending','Corrections requested'];
+ if(record.module==='conferences'&&['annual','zonal'].includes(record.type)&&record.stage==='Review')return ['Final approval','Corrections'];
+ if(branches[record.type]?.[record.stage])return branches[record.type][record.stage];
+ const index=def.stages.indexOf(record.stage);return index>=0&&index<def.stages.length-1?[def.stages[index+1]]:[];
+}
+function missing(record){
+ const def=schema(record),fields=def.gates[record.stage]||[];
+ const result=fields.filter(key=>key.startsWith('@')?!record.documents.some(doc=>doc.category===key.slice(1)):!record.values[key]||Array.isArray(record.values[key])&&!record.values[key].length).map(key=>key.startsWith('@')?`Attach ${key.slice(1)}`:def.fields.find(field=>field.key===key)?.label||key);
+ if(def.checklist&&record.stage==='Verification pending'){
+  for(const label of def.checklist){if(!['Pass','Not applicable'].includes(record.checklist?.[label]?.result))result.push(`Recheck: ${label}`);}
+ }
+ return result;
+}
+function actions(record,user){
+ if(!canRead(record,user))return [];
+ const result=[];
+ if(isClosed(record)){if(user.manage)result.push('reopen');return result;}
+ if(user.manage||user.chairman)result.push('assign');
+ if(canWork(record,user)){result.push('communicate');if(record.followup)result.push('resolveFollowup');}
+ if(canWork(record,user)&&record.module==='enquiries'&&!record.review)result.push('route');
+ if(record.review==='GM/SM'&&user.manage)result.push('approve','return','escalate');
+ if(record.review==='Chairman'&&user.chairman)result.push('chairApprove','chairReturn');
+ if(record.hold){if(user.manage)result.push('resume');return result;}
+ if(canWork(record,user)&&!record.review){result.push('edit','upload');if(schema(record).exceptions.includes(record.stage))result.push('resolveException');else if(schema(record).reviews.includes(record.stage)&&!record.approvedStages?.[record.stage])result.push('submit');else if(nextStages(record).length)result.push('advance');if(schema(record).exceptions.length)result.push('exception');}
+ if(user.manage&&!record.review)result.push('hold');
+ if(canWork(record,user)&&record.module==='lead-exchange'&&!record.review&&!record.hold&&record.leadReferences?.length)result.push('generateReport');
+ return result;
+}
+function invalidateApprovals(record,{previous,category}={}){
+ const downstream=new Set(['forwardedDate','forwardedTo','forwardedChannel','acknowledgedDate','memberResponse','responseDate','clientRepliedDate','finalOutcome','sharedDate','sharedRecipients','distributionDate','distributionRecipients','printOrderId','printOrderIds','deliveredQuantity','damagedQuantity','qualityNotes','expectedDelivery','actualDelivery','confirmationDate','invoiceReference','deliveryDate','driveUrl','uploadDate','pictureArchiveUrl','portalReference','portalUrl','publishedDate','expiryDate','externalDues']);
+ const changed=previous&&Object.keys({...previous.values,...record.values}).filter(key=>JSON.stringify(previous.values[key])!==JSON.stringify(record.values[key]));
+ const sensitive=category?/Final|Draft|Quarterly report|Source|Print proof|Approved artwork|Creative|Deliverable|Property photo|Property document/i.test(category):previous&&(previous.title!==record.title||JSON.stringify(previous.checklist)!==JSON.stringify(record.checklist)||changed.some(key=>!downstream.has(key)));
+ const def=schema(record),position=def.stages.indexOf(record.stage);
+ const approvals=def.reviews.filter(stage=>record.approvedStages[stage]&&def.stages.indexOf(stage)<=position);
+ if(!approvals.length)return;
+ const latest=approvals.at(-1);
+ if(sensitive||def.reviews.includes(record.stage)&&changed?.length){
+  if(def.stages.indexOf(latest)<position)record.stage=latest;
+  for(const stage of def.reviews)if(def.stages.indexOf(stage)>=def.stages.indexOf(latest))delete record.approvedStages[stage];
+ }
+}
+function create(body,user,owner,office){
+ requireThat(user.lead||user.manage||user.chairman,'Only Lead & Operations Managers and management can create operational records.',403);
+ const record={module:body.module,type:body.type};const def=schema(record);
+ requireThat(!def.managementCreate||user.manage||user.chairman,'Only management may issue an instruction.',403);
+ requireThat(owner,'Choose an active employee to own this work.');
+ requireThat(!def.officeRequired||office,'Select the member office.');
+ requireThat(!def.verticalRequired||verticals.some(item=>item.id===Number(body.verticalId)),'Select the CRM vertical.');
+ if(body.verticalId)requireThat(verticals.some(item=>item.id===Number(body.verticalId)),'Select a valid CRM master vertical.');
+ if(def.allowedVerticals)requireThat(def.allowedVerticals.includes(Number(body.verticalId)),'Quarterly lead exchange covers Land, Retail and Logistic And Warehouse.');
+ Object.assign(record,{title:cleanText(body.title,'record title',300),officeId:office?String(office.id):null,officeName:office?.name||'General',verticalId:body.verticalId?Number(body.verticalId):null,ownerId:owner.id,ownerName:owner.name,createdBy:user.id,createdName:user.name,createdAt:new Date().toISOString(),dueDate:date(body.dueDate),stage:def.stages[0],values:valuesFor(def,body.values||{}),checklist:{},documents:[],communications:[],distributions:[],events:[],approvedStages:{},review:null,hold:false,contributors:[]});
+ if(def.checklist&&body.checklist){
+  for(const label of def.checklist){const item=body.checklist[label];if(item){requireThat(['Pass','Needs correction','Not applicable','Not checked'].includes(item.result)&&typeof item.note==='string'&&item.note.length<=2000,'Enter a valid audit checklist response.');record.checklist[label]={result:item.result,note:item.note.trim()};}}
+ }
+ return record;
+}
+function dedupeKey(record){
+ let values;
+ if(record.module==='market-reports'&&record.type==='submission')values=[record.values.reportProjectId,record.officeId,record.verticalId];
+ if(record.module==='lead-exchange')values=[record.values.financialYear,record.values.quarter,record.officeId,record.verticalId];
+ if(record.module==='enquiries')values=[record.values.portalReference.toLowerCase()];
+ return values?createHash('sha256').update(JSON.stringify([record.module,...values])).digest('hex'):null;
+}
+function event(record,body,user,previous){
+ record.events.push({id:body.eventId,action:body.action,title:body.eventTitle||`${definitions[record.module].title}: ${body.action}`,actor:user.id,name:user.name,at:new Date().toISOString(),note:cleanText(body.note,'update / decision notes'),stage:record.stage,review:record.review,ownerId:record.ownerId,ownerName:record.ownerName,dueDate:record.dueDate,...(previous?{changes:previous}:{} )});
+}
+function apply(record,body,user,context={}){
+ requireThat(uuid(body.eventId),'Invalid update identifier.',400);
+ const repeated=record.events.find(item=>item.id===body.eventId);
+ if(repeated){requireThat(same(repeated.actor,user.id),'This update belongs to another employee.',403);return false;}
+ requireThat(actions(record,user).includes(body.action),'This action is not available to your role at this stage.',403);
+ cleanText(body.note,'update / decision notes');
+ let previous;
+ switch(body.action){
+  case 'edit':{
+   previous={values:record.values,checklist:record.checklist,title:record.title,dueDate:record.dueDate};
+   record.title=cleanText(body.title,'record title',300);record.dueDate=date(body.dueDate);record.values=valuesFor(schema(record),body.values||{});
+   if(schema(record).checklist){
+    requireThat(body.checklist&&typeof body.checklist==='object','Complete the audit checklist.');const next={};
+    for(const label of schema(record).checklist){const item=body.checklist[label];if(item){requireThat(['Pass','Needs correction','Not applicable','Not checked'].includes(item.result)&&typeof item.note==='string'&&item.note.length<=2000,`Enter a valid checklist response for ${label}.`);next[label]={result:item.result,note:item.note.trim()};}}
+    record.checklist=next;
+   }
+   invalidateApprovals(record,{previous});break;
+  }
+  case 'generateReport':case 'upload':requireThat(context.document,'Attach a document.');record.documents.push({...context.document,version:record.documents.length+1,at:new Date().toISOString(),by:user.name});invalidateApprovals(record,{category:context.document.category});break;
+  case 'communicate':{
+   requireThat(['Call','Email','WhatsApp','Meeting','Portal','Drive','Other'].includes(body.channel),'Choose a communication channel.');
+   const item={id:body.eventId,at:new Date().toISOString(),date:date(body.contactDate),channel:body.channel,contact:cleanText(body.contact,'recipient / contact',300),outcome:cleanText(body.outcome,'outcome',500),note:body.note.trim(),actor:user.id,name:user.name};
+   requireThat(item.date<=today(),'Communication date cannot be in the future.');
+   if(body.nextAction){item.nextAction=cleanText(body.nextAction,'next action',500);item.dueDate=date(body.dueDate);requireThat(item.dueDate>=item.date,'Follow-up date must be on or after contact.');record.followup={nextAction:item.nextAction,dueDate:item.dueDate};record.dueDate=item.dueDate;}
+   record.communications.push(item);
+   if(record.module==='call-coordination'&&['vertical','client'].includes(record.type)){
+    const outcomeField=schema(record).fields.find(field=>field.key==='outcome');
+    if(outcomeField.options.includes(body.outcome))record.values.outcome=body.outcome;
+    record.values.contactPerson=item.contact;record.values.callDate=item.date;
+    if(record.type==='vertical')record.values.informationReceived=item.note;
+    record.values.actionItems=item.nextAction||item.outcome;
+   }
+   if(record.module==='dbms-subscriptions'&&record.stage==='Not discussed'){record.values.contactPerson=item.contact;record.values.discussionDate=item.date;}
+   if(record.module==='enquiries'&&body.acknowledged===true&&(!body.distributionOfficeId||same(body.distributionOfficeId,record.officeId)))record.values.acknowledgedDate=item.date;
+   if(body.distributionOfficeId){requireThat(context.distributionOffice,'Select an authorised recipient office.');record.distributions.push({...item,officeId:String(context.distributionOffice.id),officeName:context.distributionOffice.name,acknowledged:body.acknowledged===true});}
+   break;
+  }
+  case 'resolveFollowup':previous={followup:record.followup};record.followup=null;break;
+  case 'submit':requireThat(!missing(record).length,'Complete before review: '+missing(record).join(', '));record.review='GM/SM';break;
+  case 'approve':record.approvedStages[record.stage]={at:new Date().toISOString(),actor:user.id,documentIds:record.documents.map(doc=>doc.id)};record.review=null;break;
+  case 'return':record.review=null;record.returnReason=body.note.trim();record.dueDate=date(body.dueDate);record.approvedStages={};break;
+  case 'escalate':record.review='Chairman';record.escalatedBy=user.id;break;
+  case 'chairApprove':case 'chairReturn':record.review='GM/SM';record.chairmanDecision={decision:body.action==='chairApprove'?'Approved':'Returned',note:body.note.trim(),at:new Date().toISOString(),by:user.name};break;
+  case 'advance':{
+   requireThat(nextStages(record).includes(body.nextStage),'Choose the next permitted stage.');
+   requireThat(!missing(record).length,'Complete before progressing: '+missing(record).join(', '));
+   record.stage=body.nextStage;delete record.returnReason;
+   if(record.module==='dbms-subscriptions'&&record.stage==='Confirmed'&&record.values.subscriptionEnd){const next=new Date(record.values.subscriptionEnd+'T00:00:00Z');next.setUTCDate(next.getUTCDate()+1);record.dueDate=next.toISOString().slice(0,10);record.followup={nextAction:'Coordinate annual DBMS renewal',dueDate:record.dueDate};}
+   if(isClosed(record)){record.followup=null;record.completedAt=new Date().toISOString();const finalDocument=[...record.documents].reverse().find(doc=>/Final|Deliverable|report/i.test(doc.category));if(finalDocument)record.finalDocumentId=finalDocument.id;}
+   break;
+  }
+  case 'assign':requireThat(context.owner,'Choose an active employee.');previous={ownerId:record.ownerId,ownerName:record.ownerName};record.ownerId=context.owner.id;record.ownerName=context.owner.name;record.dueDate=date(body.dueDate);break;
+  case 'route':requireThat(context.office,'Choose the receiving office.');previous={officeId:record.officeId,officeName:record.officeName};record.officeId=String(context.office.id);record.officeName=context.office.name;record.routingOverride=body.note.trim();record.stage='Verification pending';record.approvedStages={};break;
+  case 'exception':requireThat(schema(record).exceptions.includes(body.exception),'Choose a valid exception.');record.previousStage=record.stage;record.stage=body.exception;record.returnReason=body.note.trim();break;
+  case 'resolveException':record.stage=record.previousStage||schema(record).stages[0];record.approvedStages={};delete record.returnReason;break;
+  case 'hold':record.hold=true;break;
+  case 'resume':record.hold=false;break;
+  case 'reopen':record.stage=schema(record).stages[0];record.review=null;record.hold=false;record.approvedStages={};record.dueDate=date(body.dueDate);delete record.completedAt;break;
+  default:requireThat(false,'Unknown operational action.',400);
+ }
+ event(record,body,user,previous);return true;
+}
+function present(record,user){return {...record,currentOwner:currentOwner(record),closed:isClosed(record),actions:actions(record,user),nextStages:nextStages(record),missing:missing(record)};}
+module.exports={uuid,today,schema,actions,canRead,canWork,isClosed,currentOwner,valuesFor,create,dedupeKey,event,apply,present,missing,nextStages};

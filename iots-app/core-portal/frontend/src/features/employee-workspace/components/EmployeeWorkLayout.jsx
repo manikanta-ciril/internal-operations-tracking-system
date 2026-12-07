@@ -92,6 +92,16 @@ function CrmNavigation({collapsed, close, leadManager}) {
       ["/crm/listings", "Listings", Building2],
       ["/crm/enquiries", "Enquiries", MessageSquare],
     ]],
+    ['Operations', ClipboardList, [
+      ['/operations/call-coordination','Call coordination',MessageSquare],
+      ['/operations/lead-exchange','Quarterly lead exchange',FileText],
+      ['/operations/printing-conferences','Printing and stationery',FileText],
+      ['/operations/conferences','Conferences',CalendarDays],
+      ['/operations/member-audits','Member audits',ClipboardCheck],
+      ['/operations/instructions','Decisions and instructions',ClipboardList],
+      ['/operations/calendar','Follow-up calendar',CalendarDays],
+      ['/operations/reports','Operational reports',FileText],
+    ]],
   ];
   return <>
     <SidebarLink entry={["/crm/overview", "Operations overview", LayoutDashboard]} collapsed={collapsed} close={close}/>

@@ -37,4 +37,4 @@ async function readSnapshot(pool,id,query,user) {
   return result;
  }catch(error){await connection.rollback();throw error;}finally{connection.release();}
 }
-module.exports={readSnapshot};
+module.exports={readSnapshot,readWithinSnapshot};

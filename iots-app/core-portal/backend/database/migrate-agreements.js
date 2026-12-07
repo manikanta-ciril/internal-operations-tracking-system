@@ -5,4 +5,6 @@ module.exports = async function migrate(pool) {
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     INDEX agreement_office (office_id)
   ) ENGINE=InnoDB`);
+  const [columns]=await pool.query("SHOW COLUMNS FROM membership_agreements LIKE 'previous_agreement_id'");
+  if(!columns.length)await pool.query('ALTER TABLE membership_agreements ADD COLUMN previous_agreement_id CHAR(36) NULL UNIQUE');
 };

@@ -193,6 +193,7 @@ router.post('/api/auth/role', async (req, res) => {
 });
 require('../workspace/routes')(router, { pool });
 require('../workspace/work-inbox')(router, { pool });
+require('../operations/routes')(router, { pool });
 require('../tasks/routes')(router, { pool });
 require('../calendar/plans')(router, { pool });
 require('../messaging/routes')(router, { pool });

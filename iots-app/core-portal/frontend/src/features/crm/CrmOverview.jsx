@@ -10,7 +10,7 @@ import {dateKey,dateLabel} from "../employee-attendance/model";
 import {collectionStatus} from "./collection-status";
 import "./lead-manager-flow.css";
 
-export default function CrmOverview(){
+export default function CrmOverview({embedded=false,reportingMonth}){
  const {navigate}=useWorkspaceNavigation();
  const [completeness,setCompleteness]=useState("ready");
  const [month,setMonth]=useState(dateKey().slice(0,7)),[data,setData]=useState(null),[error,setError]=useState("");
@@ -18,6 +18,8 @@ export default function CrmOverview(){
  const permissions=useCrmPermissions(data?.permissions);
  const assignedOnly=!!(permissions?.lead&&!permissions.manage&&!permissions.chairman);
  const [year,monthNumber]=month.split("-").map(Number);
+ const Heading=embedded?'h2':'h1';
+ useEffect(()=>{if(reportingMonth)setMonth(reportingMonth);},[reportingMonth]);
  const monthLabel=new Date(Date.UTC(year,monthNumber-1,1)).toLocaleDateString("en-IN",{month:"long",year:"numeric",timeZone:"UTC"});
  function selectMonth(value){setMonth(value);setPage(1);}
  function moveMonth(amount){const next=new Date(Date.UTC(year,monthNumber-1+amount,1));selectMonth(next.toISOString().slice(0,7));}
@@ -52,7 +54,7 @@ export default function CrmOverview(){
    ["Leads in this section",leads?String(leads.meta?.total??leads.data.length):"?",assignedOnly?"Assigned to you by GM/SM":"Created in "+monthLabel]
  ]:[];
  return <section className="crm-workspace">
-   <header className="crm-heading"><div><h1>Overview</h1><p>{assignedOnly?"Your assigned leads / All dates":monthLabel+" / Royalty and lead activity"}</p></div>
+   <header className="crm-heading"><div><Heading>{embedded?'Lead and royalty detail':'Overview'}</Heading><p>{assignedOnly?"Your assigned leads / All dates":monthLabel+" / Royalty and lead activity"}</p></div>
      {permissions&&!assignedOnly&&<div className="crm-month-picker" role="group" aria-label="Overview month">
        <Button variant="outline" aria-label="Previous month" onClick={()=>moveMonth(-1)}><ChevronLeft size={16}/></Button>
        <select aria-label="Month" value={monthNumber} onChange={event=>selectMonth(year+"-"+event.target.value.padStart(2,"0"))}>

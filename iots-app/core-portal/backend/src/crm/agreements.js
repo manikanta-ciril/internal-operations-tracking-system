@@ -3,13 +3,13 @@ const path=require('node:path');
 const {accessActor}=require('./access');
 const {requireThat,date}=require('./collection-policy');
 const policy=require('./agreement-policy');
-const {annualPeriod}=require('./agreement-period');
+const {annualPeriod,businessToday}=require('./agreement-period');
 const evidence=require('./collection-evidence');
 const parse=value=>typeof value==='string'?JSON.parse(value):value;
 const base='/api/auth/crm/membership-agreements';
 module.exports=function register(router,{pool}) {
   function endpoint(method,suffix,handler) {
-    router[method](base+suffix,async(req,res)=>{try {const user=await accessActor(pool,req);res.set('Cache-Control','no-store');await handler(req,res,user);}catch(error){res.status(error.status||503).json({message:error.status?error.message:'Agreement could not be saved. Reload and retry.'});}});
+    router[method](base+suffix,async(req,res)=>{try {const user=await accessActor(pool,req);res.set('Cache-Control','no-store');await handler(req,res,user);}catch(error){res.status(error.status||(error.code==='ER_DUP_ENTRY'?409:503)).json({message:error.status?error.message:error.code==='ER_DUP_ENTRY'?'A renewal already exists for this agreement. Reload to open it.':'Agreement could not be saved. Reload and retry.'});}});
   }
   endpoint('get','',async(req,res,user)=>{
     const [rows]=await pool.execute('SELECT id,revision,payload FROM membership_agreements ORDER BY created_at DESC');
@@ -31,8 +31,18 @@ module.exports=function register(router,{pool}) {
     requireThat(typeof body.reference==='string'&&body.reference.trim().length>=3&&body.reference.length<=100,'Enter an agreement reference (3–100 characters).');
     requireThat(typeof body.note==='string'&&body.note.trim().length>=3&&body.note.length<=2000,'Enter preparation instructions.');
     const {startDate,endDate}=annualPeriod(body.startDate,body.endDate);
+    requireThat(!body.agreementType||['New membership','Renewal','Addendum'].includes(body.agreementType),'Select the agreement type.');
+    if(body.previousAgreementId){
+      const [[previous]]=await pool.execute('SELECT payload FROM membership_agreements WHERE id=?',[body.previousAgreementId]);
+      requireThat(previous,'Previous agreement not found.',404);const prior=parse(previous.payload);
+      requireThat(policy.canRead(prior,user)&&['Fully signed','Archived'].includes(prior.status),'Only an authorised completed agreement may be renewed.',403);
+      const end=new Date(prior.endDate+'T00:00:00Z');end.setUTCDate(end.getUTCDate()+1);
+      requireThat(startDate===end.toISOString().slice(0,10)&&String(office.id)===String(prior.officeId),'Renewal must continue the same office agreement from its next annual renewal date.');
+    }
     const id=body.eventId,record={officeId:String(office.id),officeName:office.name,reference:body.reference.trim(),startDate,endDate,dueDate:date(body.dueDate),assignedTo:employee.id,assignedName:employee.name,status:'Preparation',documents:[],history:[{id:randomUUID(),action:'assign',title:'Membership agreement assigned',actor:user.id,name:user.name,at:new Date().toISOString(),note:body.note.trim(),status:'Preparation',assignedTo:employee.id}]};
     let document;
+    record.agreementType=body.previousAgreementId?'Renewal':body.agreementType||'New membership';record.preparedDate=date(body.preparedDate||businessToday());requireThat(record.preparedDate<=businessToday(),'Prepared date cannot be in the future.');
+    if(body.previousAgreementId)record.previousAgreementId=body.previousAgreementId;
     try {
       if(body.document){
         requireThat(user.lead||user.manage,'Only Lead & Operations Managers and GM/SM may upload agreement documents.',403);
@@ -40,7 +50,7 @@ module.exports=function register(router,{pool}) {
         record.documents.push({...document,title:document.name,version:1,kind:'Draft',by:user.name,at:new Date().toISOString()});
         record.history.push({id:randomUUID(),action:'uploadDraft',title:'Agreement draft uploaded',actor:user.id,name:user.name,at:new Date().toISOString(),note:'Initial draft attached when the agreement was created.',status:'Preparation'});
       }
-      await pool.execute('INSERT INTO membership_agreements(id,office_id,payload) VALUES (?,?,?)',[id,String(office.id),JSON.stringify(record)]);
+      await pool.execute('INSERT INTO membership_agreements(id,office_id,payload,previous_agreement_id) VALUES (?,?,?,?)',[id,String(office.id),JSON.stringify(record),body.previousAgreementId||null]);
     }catch(error){if(document)await evidence.removeEvidence(document.id);throw error;}
     res.status(201).json({id});
   });

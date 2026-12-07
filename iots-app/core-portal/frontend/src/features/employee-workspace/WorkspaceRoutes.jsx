@@ -25,6 +25,10 @@ const TaskManagementPage = lazy(
 const OfficesDirectory = lazy(() => import("../crm/OfficesDirectory"));
 const MemberOffices = lazy(() => import("../crm/MemberOffices"));
 const MembershipAgreements = lazy(() => import("../crm/MembershipAgreements"));
+const OperationsPage = lazy(() => import('../operations/OperationsPage'));
+const OperationsHub = lazy(() => import('../operations/OperationsHub'));
+const OfficeWorkspace = lazy(() => import('../operations/OfficeWorkspace'));
+import {matchOperation} from '../operations/module-routes';
 const CrmPage = lazy(() => import("../crm/CrmPage"));
 const EmployeeDirectory = lazy(() => import("../employee-directory/EmployeeDirectory"));
 
@@ -33,18 +37,14 @@ export default function WorkspaceRoutes() {
   const { path } = useWorkspaceNavigation();
   const capabilities = taskCapabilities(user);
   if(path === "/my-actions")return <AssignedWorkGrid/>;
+  if(path==='/crm/overview')return <Suspense fallback={<PageLoading/>}><OperationsHub/></Suspense>;
+  if(['/operations/calendar','/operations/reports'].includes(path))return <Suspense fallback={<PageLoading/>}><OperationsHub key={path} view={path.endsWith('/calendar')?'calendar':'reports'}/></Suspense>;
+  if(/^\/crm\/offices-directory\/\d+$/.test(path))return <Suspense fallback={<PageLoading/>}><OfficeWorkspace key={path}/></Suspense>;
+  if(matchOperation(path))return <Suspense fallback={<PageLoading/>}><OperationsPage key={path}/></Suspense>;
   if (/^\/crm\/membership-agreements(?:\/|$)/.test(path) && (capabilities.manage || capabilities.oversight || user.activeRole === 'lead-manager'))
     return <Suspense fallback={<PageLoading />}><MembershipAgreements /></Suspense>;
   if ((capabilities.manage || capabilities.oversight || user.activeRole === "lead-manager") && path === "/crm/offices-directory")
     return <Suspense fallback={<PageLoading />}><OfficesDirectory /></Suspense>;
-  const plannedCrmPages = {
-    "/crm/market-reports": "Market reports",
-    "/crm/dbms-subscriptions": "DBMS subscriptions",
-    "/crm/listings": "Listings",
-    "/crm/enquiries": "Enquiries",
-  };
-  if ((capabilities.manage || capabilities.oversight || user.activeRole === "lead-manager") && plannedCrmPages[path])
-    return <><PageHeader title={plannedCrmPages[path]}/><p>This workflow is not available yet.</p><WorkspaceLink to="/crm/offices-directory">Open offices directory</WorkspaceLink></>;
   if (/^\/crm\/member-offices(?:\/|$)/.test(path))
     return user.roles?.some(role=>["general-manager","senior-manager","chairman","lead-manager"].includes(typeof role==="string"?role:role.code))
       ? <Suspense fallback={<PageLoading />}><MemberOffices /></Suspense>
