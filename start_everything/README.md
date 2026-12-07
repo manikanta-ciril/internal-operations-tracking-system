@@ -2,6 +2,8 @@
 
 These scripts are for this Windows development machine. Creating or previewing them does not reset any data. Use the batch files in this folder; they work regardless of the terminal working directory.
 
+For daily startup, double-click **`Start_CIRIL_IOTS.bat` in the repository root**. It starts the latest CRM runtime, CRM MariaDB, IOTS MySQL, IOTS API and frontend, checks readiness, and displays the local URLs. The launcher also verifies an authenticated CRM API read using the existing IOTS `.env` configuration without printing credentials or lead records. Keep the BAT in the repository root; use a Windows shortcut if you want to launch it from the Desktop. Closing the startup window leaves the hidden services running.
+
 ## Batch files
 
 | File | Action |

@@ -51,8 +51,9 @@ function Start-Crm {
  Launch 'crm-db' $db @('--no-defaults',"--datadir=`"$data`"",'--bind-address=127.0.0.1','--port=3306','--sql-mode=NO_ENGINE_SUBSTITUTION','--console') $crmRoot 3306
  Launch 'crm-web' $php @('artisan','serve','--host=127.0.0.1','--port=8080') $crm 8080
  Wait-Http 'http://127.0.0.1:8080' '(?i)html'
+ & $node (Join-Path $PSScriptRoot 'check-crm.cjs')
+ if($LASTEXITCODE -ne 0){throw 'CRM API verification failed. If an older CRM launcher owns port 8080, close that launcher and run this BAT again. Existing services and data were left untouched.'}
  Write-Host 'CIRIL CRM and API: http://localhost:8080'
- Write-Host 'An existing port 8080 listener is reused. Close the old CRM launcher first to switch runtimes.'
 }
 function Stop-Iots {
  foreach($port in @(3001,5174)){
