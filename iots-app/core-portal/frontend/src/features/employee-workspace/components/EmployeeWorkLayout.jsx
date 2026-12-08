@@ -176,7 +176,7 @@ export default function EmployeeWorkLayout({ children }) {
         ["Personal services", personal],
         ["Reports", [["/report", "Daily work report", FileText]]],
       ]
-    : [["Personal services", [["/attendance", "Attendance", CalendarDays]]]];
+    : [["Personal services", [["/attendance", "Attendance", CalendarDays], ["/requests", "Requests & approvals", ClipboardList]]]];
   if (capabilities.manage)
     groups.push([
       "Work management",

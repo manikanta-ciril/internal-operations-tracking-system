@@ -71,7 +71,7 @@ module.exports = (router, { pool }) => {
       request.events.push({ at: new Date().toISOString(), by: actor.id, name: actor.name, action: body.action, status: request.status, note: body.action === 'request' ? request.reason : body.note?.trim() || '' });
       await connection.execute('INSERT INTO employee_leave_requests(id,employee_id,revision,payload) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE revision=VALUES(revision),payload=VALUES(payload)', [request.id, request.employeeId, request.revision, JSON.stringify(request)]);
       const reviewers = employees.filter(employee => request.status === 'Pending Chairman' ? employee.oversight : employee.manager).map(employee => employee.id);
-      await notify(connection, [request.employeeId, ...reviewers].filter(id => id !== actor.id), `Leave: ${request.status}`, `${request.employeeName}: ${request.type} leave, ${request.from} to ${request.to}. Open Attendance to review the request.`);
+      await notify(connection, [request.employeeId, ...reviewers].filter(id => id !== actor.id), `Leave: ${request.status}`, `${request.employeeName}: ${request.type} leave, ${request.from} to ${request.to}. Open Requests & approvals to view the request and decision.`);
       return { request };
     }));
   });

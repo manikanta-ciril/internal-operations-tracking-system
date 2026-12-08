@@ -1,0 +1,32 @@
+/* Hallmark: app screen; existing CIRIL; source-linked leave approval table. */
+/* Critique: one table, one decision dialog, explicit balance effects. */
+.leave-requests-page { max-width:1280px; margin-inline:auto; color:var(--ink); }
+.leave-requests-heading,.leave-request-filters,.leave-request-detail>header,.leave-detail-balance-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+.leave-requests-heading h1 { font-size:24px; margin:0; text-wrap:balance; }
+.leave-requests-page p,.leave-request-detail p { color:var(--muted); line-height:1.6; }
+.leave-request-filters { margin:24px 0 16px; }
+.leave-request-filters label,.leave-request-detail label { display:grid; gap:8px; font-size:13px; }
+.leave-request-filters input,.leave-request-detail textarea,.leave-request-detail select { padding:8px 12px; border:1px solid var(--border); border-radius:6px; color:var(--ink); background:var(--surface); font:inherit; }
+.leave-request-hint { font-size:13px; }
+.leave-request-table-scroll { overflow-x:auto; background:var(--surface); border:1px solid var(--border); border-radius:12px; }
+.leave-request-table { width:100%; min-width:760px; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+.leave-request-table caption { text-align:left; padding:16px; font-weight:600; }
+.leave-request-table th,.leave-request-table td { padding:16px; text-align:left; border-bottom:1px solid var(--border); }
+.leave-request-table th { background:var(--surface-soft); font-weight:600; }
+.leave-request-table tbody tr { cursor:pointer; }
+.leave-request-table tbody tr:hover { background:var(--surface-soft); }
+.leave-request-table tbody tr:active { background:var(--gold-soft); }
+.leave-request-table tbody tr:focus-visible,.leave-requests-page :focus-visible,.leave-request-detail :focus-visible { outline:2px solid var(--gold); outline-offset:-2px; }
+.leave-request-detail { padding:24px; max-height:75dvh; overflow-y:auto; }
+.leave-request-detail h3,.leave-request-detail h4 { margin:0 0 8px; }
+.leave-request-detail>section { padding-block:20px; border-top:1px solid var(--border); }
+.leave-detail-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:20px 0; }
+.leave-detail-facts dt { color:var(--muted); font-size:12px; }
+.leave-detail-facts dd { margin:4px 0 0; font-size:14px; font-variant-numeric:tabular-nums; }
+.leave-request-reason,.leave-request-history p { overflow-wrap:anywhere; white-space:pre-wrap; }
+.leave-request-history { padding-left:20px; }
+.leave-request-history li { margin:16px 0; }
+.leave-request-detail textarea { min-height:80px; resize:vertical; }
+.leave-request-detail button:disabled { opacity:.55; cursor:not-allowed; }
+@media(max-width:640px) { .leave-detail-facts { grid-template-columns:1fr; } .leave-request-detail { padding:16px; } .leave-request-filters label { width:100%; } }
+@media(prefers-reduced-motion:reduce) { .leave-requests-page *,.leave-request-detail * { animation:none; transition:none; } }

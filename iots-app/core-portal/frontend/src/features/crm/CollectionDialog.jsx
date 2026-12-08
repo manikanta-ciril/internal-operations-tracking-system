@@ -2,6 +2,7 @@ import {useEffect,useRef} from "react";
 import {X} from "lucide-react";
 import {Tooltip} from "@heroui/tooltip";
 import {Button} from "../../shared/work-ui/button";
+import './crm.css';
 export function IconAction({label,children,...props}) {
  return <Tooltip content={label} delay={250} classNames={{content:"crm-action-tooltip"}}><Button type="button" variant="outline" aria-label={label} {...props}>{children}</Button></Tooltip>;
 }

@@ -73,7 +73,7 @@ content = {
 44: 'Employee signs in, opens Attendance, selects today or a future date and chooses Request leave before Add plan.',
 45: 'Server verifies joining date, completed probation, valid working dates, available annual balance and absence of overlapping pending or approved leave.',
 46: 'The transaction locks the employee row and loads current requests before calculating allowances. Unknown joining dates block leave submission until management records them.',
-47: 'GM/SM can approve directly, reject with a reason, or request Chairman approval. Chairman approves or rejects only escalated requests. Self-approval is rejected.',
+47: 'GM/SM opens Requests & approvals, selects a leave table row and reviews the complete detail dialog. Approve directly, reject with a reason, or request Chairman approval. Chairman uses the same page for escalated requests. Self-approval is rejected.',
 48: 'The request, revision, charged working dates and dated decision history persist before committing notification entries in the same transaction.',
 49: 'Employee may cancel a pending request. Rejection and pending cancellation release reservations. A stale decision fails and requires reload. Closed requests remain in history.',
 50: 'Calendar marks pending and approved leave. Normal notifications inform the employee and reviewers. Leave does not trigger assignment acknowledgement popups.',

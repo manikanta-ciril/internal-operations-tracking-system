@@ -45,5 +45,13 @@ test('Leave API persists request, escalation, Chairman decision and notification
     assert.equal(mine.employees[0].balances[0].used, 1);
     assert.equal(mine.employees[0].balances[0].pending, 0);
     await assert.rejects(call('POST', 3, { action: 'request', type: 'Sick', from: working, to: working, reason: 'Overlap attempt' }), /overlap/);
+    const nextDay = policy.workingDates(working, new Date(Date.parse(working) + 7 * 86400000).toISOString().slice(0, 10))[1];
+    const direct = await call('POST', 3, { action: 'request', type: 'Paid', from: nextDay, to: nextDay, reason: 'Direct manager decision' });
+    const directDecision = await call('POST', 2, { action: 'approve', id: direct.request.id, revision: 1, note: 'Approved directly' });
+    assert.equal(directDecision.request.status, 'Approved');
+    await assert.rejects(call('POST', 2, { action: 'approve', id: direct.request.id, revision: 1 }), /changed/);
+    await assert.rejects(call('POST', 2, { action: 'approve', id: direct.request.id, revision: 2 }), /not awaiting/);
+    const afterDuplicate = await call('GET', 3);
+    assert.equal(afterDuplicate.employees[0].balances.find(item => item.type === 'Paid').used, 1);
   } finally { repository.context = original; }
 });

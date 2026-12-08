@@ -12,7 +12,7 @@ await page.route('**/api/auth/workspace/leaves**', route => {
   if (route.request().method() === 'POST') {
     const body = route.request().postDataJSON();
     if (body.action === 'request') requests.push({ ...body, id: 'sample-leave', employeeId: 3, employeeName: 'Sample employee', status: 'Pending GM/SM', revision: 1, dates: [body.from], events: [{ status: 'Pending GM/SM', at: '2026-12-08T08:00:00Z', name: 'Sample employee', note: body.reason }] });
-    else { const request = requests.find(item => item.id === body.id); request.status = body.action === 'approve' ? 'Approved' : 'Pending Chairman'; request.revision++; }
+    else { const request = requests.find(item => item.id === body.id); request.status = { approve: 'Approved', escalate: 'Pending Chairman', reject: 'Rejected', cancel: 'Cancelled' }[body.action]; request.revision++; request.events.push({ status: request.status, at: '2026-12-08T10:00:00Z', name: actor.id === 1 ? 'Chairman' : 'GM/SM', note: body.note }); }
     return route.fulfill({ json: { saved: true } });
   }
   const derivedEmployees = employees.map(employee => ({ ...employee, balances: balance.map(item => {
@@ -35,11 +35,13 @@ try {
     const { Workspace } = await import('/src/features/employee-workspace/context.js');
     const { default: AttendancePage } = await import('/src/features/employee-attendance/AttendancePage.jsx');
     const { default: ProfileLeaveSummary } = await import('/src/features/employee-attendance/ProfileLeaveSummary.jsx');
+    const { default: WorkspaceRoutes } = await import('/src/features/employee-workspace/WorkspaceRoutes.jsx');
     for (const href of ['/src/features/employee-workspace/styles/workspace.css', '/src/features/employee-workspace/styles/profile.css', '/src/shared/ui/ui.css', '/src/features/employee-attendance/attendance-activity.css', '/src/features/creative-associate/workspace/styles/workspace.css']) { const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = href; document.head.append(link); }
     document.body.innerHTML = '<main class="employee-workspace" style="padding:24px"><div id="leave-test"></div></main>';
     const root = (dom.createRoot || dom.default.createRoot)(document.getElementById('leave-test'));
     window.mountLeaves = key => root.render(React.createElement(Navigation.Provider, { value: { path: '/attendance/2026-12-10', navigate() {}, href: path => path } }, React.createElement(Workspace.Provider, { value: { data: { punches: [], policy: { workingDays: [1, 2, 3, 4, 5, 6] } } } }, React.createElement(ProfileLeaveSummary, { key: `profile-${key}` }), React.createElement(AttendancePage, { key }))));
     window.mountLeaves('employee');
+    window.mountRequests = (key, role) => root.render(React.createElement(Navigation.Provider, { value: { path: '/requests', navigate() {}, href: path => path } }, React.createElement(Workspace.Provider, { value: { user: { id: role === 'chairman' ? 1 : 2, activeRole: role, roles: [{ code: role }] } } }, React.createElement(WorkspaceRoutes, { key }))));
   });
   await page.getByRole('button', { name: 'Request leave', exact: true }).click();
   await page.getByLabel('Reason', { exact: true }).fill('Personal appointment');
@@ -86,6 +88,38 @@ try {
   assert.equal(await page.locator('.plan-entry').count(), 7);
   assert(await page.locator('.plans-day-pane').evaluate(node => node.scrollHeight > node.clientHeight));
   assert(await page.locator('.leave-workspace').evaluate(node => node.scrollHeight > node.clientHeight));
+  const pending = id => ({ ...requests[0], id, status: 'Pending GM/SM', revision: 1, dates: ['2026-12-11'], from: '2026-12-11', to: '2026-12-11', reason: 'Review queue test', events: [requests[0].events[0]] });
+  requests.push(pending('direct-manager'));
+  actor = { id: 2, manager: true, oversight: false };
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.evaluate(() => window.mountRequests('manager-requests', 'general-manager'));
+  const row = page.getByRole('row', { name: 'Open leave request for Sample employee, 2026-12-11' });
+  await row.waitFor(); await row.focus(); await page.keyboard.press('Enter');
+  await page.getByRole('dialog').getByText('Review queue test', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Approve leave', exact: true }).click();
+  await page.getByRole('status').filter({ hasText: 'Leave approved.' }).waitFor();
+  assert.equal(requests.find(item => item.id === 'direct-manager').status, 'Approved');
+  await page.getByRole('button', { name: 'Close details', exact: true }).click();
+  requests.push(pending('chairman-manager'));
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await row.waitFor(); await row.click();
+  await page.getByRole('button', { name: 'Request Chairman approval', exact: true }).click();
+  await page.getByRole('alert').filter({ hasText: 'Enter a reason' }).waitFor();
+  await page.getByLabel('Decision note', { exact: true }).fill('Chairman staffing decision required');
+  await page.getByRole('button', { name: 'Request Chairman approval', exact: true }).click();
+  await page.getByRole('status').filter({ hasText: 'Sent to Chairman.' }).waitFor();
+  await page.getByRole('button', { name: 'Close details', exact: true }).click();
+  actor = { id: 1, manager: false, oversight: true };
+  await page.evaluate(() => window.mountRequests('chairman-requests', 'chairman'));
+  await row.waitFor(); await page.screenshot({ path: 'test-results/leaves/approval-table-desktop.png', fullPage: true }); await row.click();
+  await page.waitForFunction(() => [...document.querySelectorAll('dialog[open]')].every(node => Number(getComputedStyle(node).opacity) === 1));
+  await page.screenshot({ path: 'test-results/leaves/review-dialog-desktop.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: 'test-results/leaves/review-dialog-mobile.png', fullPage: true });
+  await page.getByRole('button', { name: 'Approve leave', exact: true }).click();
+  await page.getByRole('status').filter({ hasText: 'Leave approved.' }).waitFor();
+  assert.equal(requests.find(item => item.id === 'chairman-manager').status, 'Approved');
   assert.deepEqual(errors, []);
-  console.log('PASS: since tag, approved-only total, stacked scroll regions, plans expansion, request form, calendar markers, GM/SM escalation, Chairman approval, desktop and mobile.');
+  console.log('PASS: since tags, approved-only total, scroll/expand, employee request, Requests & approvals route, keyboard row dialog, GM direct approval, required escalation note, Chairman approval, balances and mobile.');
 } finally { await browser.close(); }

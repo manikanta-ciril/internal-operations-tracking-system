@@ -13,6 +13,7 @@ import PageHeader from "../../shared/workspace/PageHeader";
 import { lazy, Suspense } from "react";
 import PageLoading from "../../shared/feedback/PageLoading";
 const TaskWorkspacePage = lazy(() => import("../tasks/TaskWorkspacePage"));
+const LeaveRequestsPage = lazy(() => import('../employee-attendance/LeaveRequestsPage'));
 import {
   workRoute,
   taskCapabilities,
@@ -36,6 +37,7 @@ export default function WorkspaceRoutes() {
   const { user } = useEmployeeWorkspace();
   const { path } = useWorkspaceNavigation();
   const capabilities = taskCapabilities(user);
+  if (/^\/requests\/?$/.test(path)) return <Suspense fallback={<PageLoading />}><LeaveRequestsPage workRequests={capabilities.employee ? <TaskWorkspacePage key={user.id} /> : null} /></Suspense>;
   if(path === "/my-actions")return <AssignedWorkGrid/>;
   if(path==='/crm/overview')return <Suspense fallback={<PageLoading/>}><OperationsHub/></Suspense>;
   if(['/operations/calendar','/operations/reports'].includes(path))return <Suspense fallback={<PageLoading/>}><OperationsHub key={path} view={path.endsWith('/calendar')?'calendar':'reports'}/></Suspense>;

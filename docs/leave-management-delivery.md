@@ -38,12 +38,14 @@ The profile shows a Since tag and a current-year total out of 39. This total sub
 
 ## Review walkthrough
 
-1. GM/SM opens Attendance, then Employee leave and approvals.
-2. Review employee, dates, working-day count, reason, balance and history.
+1. GM/SM opens Requests & approvals. Leave requests opens by default, with Awaiting my review selected. Existing work requests remain in their own tab.
+2. Select a table row, or focus it and press Enter. The detail dialog shows employee, requested timestamp, dates, working-day count, reason, joining date, eligibility, annual balance and history.
 3. Choose Approve leave for a direct final decision, Reject with a reason, or Request Chairman approval with a reason.
-4. Chairman opens the same Attendance view and approves or rejects only requests awaiting Chairman.
+4. Chairman opens Requests & approvals from the sidebar and approves or rejects only requests awaiting Chairman. Forwarding reserves leave but does not count as approved leave.
 5. The employee and GM/SM receive normal notification-pane entries. Leave events do not generate blocking assignment popups.
 6. When the only GM/SM requests personal leave, it goes to Chairman. Nobody can approve their own request.
+
+All requests and My requests retain decided records. Older pending records remain visible regardless of their year. The dialog offers a balance-year selector for cross-year requests. Successful decisions refresh the displayed balance; stale writes, self-approval and repeat approval are rejected. If the decision saves but the refresh fails, the UI reports that distinction and disables further decisions until data reloads. Attendance remains an alternative view of the same leave records.
 
 ## Data and safeguards
 
@@ -82,3 +84,10 @@ Half-days, medical attachments, manager revocation of approved leave, payroll de
 - Confirmed corrections applied to live profiles with before/after audit entries; rerunning the correction script made no additional changes.
 - Six leave policy/API tests passed with the corrected probation dates. Browser tests passed for Since tags, approved-only total, immediate pending-label refresh, expand/collapse, genuine scrolling with seven plans, both scroll regions, mobile layout and role decisions.
 - Production build and source style checks passed. Independent finish review: ship. Desktop guide regenerated and rendered with confirmed dates.
+
+### Requests and approvals integration
+
+- Fixed `/requests` routing, which previously displayed task requests without the leave ledger. Employee, GM/SM and Chairman now use the same leave table and row detail dialog. Work-request functionality remains separate and available.
+- Tested manager direct approval, forwarding with a required note, Chairman approval, keyboard row access, mobile dialog layout, actual balance refresh and repeat-approval protection.
+- Market Reports summary now has exactly four cards in order: Requested, Awaiting Report, Received, Overdue follow-ups. Requested counts recorded CIRIL requests; Awaiting Report excludes received/closed work; Received includes recorded receipts; overdue follow-ups require an actual open follow-up date before today. Legacy report projects do not inflate office report counts.
+- Verification: 44 focused backend/regression tests, the summary-count unit test and both operational/leave browser suites passed. Production build passed; API readiness passed after restart. Independent dialog finish review: ship. Source lint has zero failures/reflex findings; its success-copy warning is a false positive because decisions post to the authenticated API before success is shown. No live test requests were created.
