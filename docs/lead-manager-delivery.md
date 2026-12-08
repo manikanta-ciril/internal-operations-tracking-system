@@ -63,3 +63,9 @@ Use the delivery Git commit as the code checkpoint. Back up the database and loc
 - Approval popup recipients come from retained assignment/receipt submitter metadata. Only the latest current assignment can generate an assignment popup. Consumed agreement approvals are cleared and validated against their review stage.
 - Verification: 87 backend tests and 2 notification-feed tests passed. Browser checks passed for assignment/approval acknowledgement, operations three-role review and agreement draft/signed final approval. Production frontend build passed. No live sample records inserted; no reset repeated.
 - Updated desktop System Design guide and rendered PDF retain the original reference template and document the two popup cases.
+## Membership agreement summary refinement
+
+- Replaced ten summary cards with In preparation, Awaiting review, Awaiting signatures and Fully signed.
+- Preparation includes returned corrections and approved drafts ready to send. Review includes GM/SM, Legal, Chairman, signed-copy review and held work. Partial signatures remain under Awaiting signatures. Archived/rejected records remain discoverable through existing filters.
+- Total matching agreements appears beside the list. Overdue follow-ups is a toggle/count scoped to the other filters; missing deadlines and completed/rejected/archived records do not count overdue. Existing annual-renewal fields and detailed approval/signature stages remain intact.
+- Verified grouped-count unit test, overdue toggle/reset, full agreement upload and three-role workflow browser regression, desktop/mobile captures and production build. No live records added or changed.
