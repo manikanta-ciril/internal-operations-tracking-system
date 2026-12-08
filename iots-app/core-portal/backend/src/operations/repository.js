@@ -16,6 +16,10 @@ async function read(pool,id,lock=false){
 const linkKinds={reportProjectId:['market-reports','project'],printOrderId:['printing-conferences','order'],printOrderIds:['printing-conferences','order'],vendorId:['printing-conferences','vendor'],listingId:['listings','listing'],relatedListingId:['listings','listing'],clientId:['call-coordination','clientProfile'],conferenceId:['conferences',null]};
 async function validateLinks(pool,record,user,previous){
  const def=policy.schema(record);
+ if(previous&&record.module==='dbms-subscriptions'&&record.type==='subscription'){
+  const [[ledger]]=await pool.execute('SELECT payload FROM crm_dbms_collections WHERE lead_id=?',[record.id]);
+  if(ledger){const paid=parse(ledger.payload);if(paid.expectedCents!==null||paid.receipts.length)requireThat(record.values.subscriptionStart===previous.values.subscriptionStart&&record.values.subscriptionEnd===previous.values.subscriptionEnd,'A billed subscription term cannot be changed. Create its next annual term.');}
+ }
  for(const field of def.fields){
   const value=record.values[field.key];if(!value)continue;
   if(['office','offices'].includes(field.type)){for(const id of Array.isArray(value)?value:[value])await office(pool,id);}
@@ -41,6 +45,13 @@ async function validateLinks(pool,record,user,previous){
 }
 async function validateProgress(pool,record,body,user){
  if(body.action!=='advance')return;
+ if(record.module==='dbms-subscriptions'&&record.type==='subscription'&&record.stage==='Active'&&body.nextStage==='Archived')requireThat(record.values.subscriptionEnd<policy.today(),'Keep the active subscription and its renewal follow-up open until the term has ended.');
+ if(record.module==='dbms-subscriptions'&&record.type==='subscription'&&body.nextStage==='Active'){
+  const [[row]]=await pool.execute('SELECT payload FROM crm_dbms_collections WHERE lead_id=?',[record.id]);
+  const ledger=row&&parse(row.payload),paid=ledger?.receipts.filter(item=>item.status==='Approved').reduce((sum,item)=>sum+item.amountCents,0)||0;
+  requireThat(ledger?.expectedCents>0&&paid>=ledger.expectedCents,'Chairman-approved subscription payments must settle the fee before activation.');
+  requireThat(record.values.externalReference,'Record the DBMS subscription / access reference.');
+ }
  if(record.module==='call-coordination'&&['Contact attempted','Initial contact'].includes(body.nextStage))requireThat(record.values.callDate<=policy.today(),'Record the actual call date before completing contact.');
  if(record.module==='market-reports'&&record.type==='project'&&record.stage==='Data collection'){
   const [rows]=await pool.execute("SELECT payload FROM operations_records WHERE module_key='market-reports'");

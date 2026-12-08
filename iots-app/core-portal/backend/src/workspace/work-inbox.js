@@ -12,7 +12,7 @@ function buildEvents({source,title,path,events,actor,audience=true}){
   const employee=event.actor??event.actorId;
   if(!audience||!event.at)return [];
   const eventKey=key(`${source}:${event.id||index}:${event.at}:${employee}:${event.action}`);
-  return [{id:eventKey,title:event.title||labels[event.action]||"Work updated",recordTitle:title,path,at:event.at,actor:employee,actorName:event.name||event.actorName||event.by||"Work coordinator",message:event.note||event.reason||event.detail||"Open the record to review the latest update.",own:same(employee,actor.id)}];
+  return [{id:eventKey,title:event.title||labels[event.action]||"Work updated",recordTitle:title,path,at:event.at,actor:employee,actorName:event.name||event.actorName||event.by||"Work coordinator",message:[event.note||event.reason||event.detail||'Open the record to review the latest update.',event.recordDetails?event.recordDetails.office+' / '+Object.entries(event.recordDetails.values).filter(([,value])=>typeof value==='string'&&value).map(([field,value])=>`${field}: ${value}`).join(' / '):'',event.collection?.amountCents?new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(event.collection.amountCents/100):''].filter(Boolean).join(' ? '),own:same(employee,actor.id)}];
  });
 }
 async function actorFor(pool,id){
@@ -32,6 +32,27 @@ async function readInbox(pool,actor){
   const directoryRecord=['vendor','clientProfile'].includes(record.type);
   if(!operationsPolicy.isClosed(record)&&(!directoryRecord||record.followup)&&(mine||same(record.ownerId,actor.id)))items.push({id:`operation:${row.id}`,kind:'Operational work',title,path,status:record.returnReason?'Changes requested':record.review&&!mine?'In review':'Open',dueDate:record.dueDate,assignedAt:record.createdAt,nextAction:record.followup?.nextAction||(record.review?`Review ${record.stage}`:`Progress ${record.stage}`),instructions:record.returnReason||record.events.at(-1)?.note,owner:mine?'You':operationsPolicy.currentOwner(record)});
   events.push(...buildEvents({source:`operation:${row.id}`,title,path,events:record.events,actor}));
+ }
+ if(actor.lead||actor.manage||actor.chairman){
+  const [offices]=await pool.execute('SELECT id,name,contacts FROM member_offices WHERE active=TRUE');
+  for(const office of offices){
+   const contacts=parse(office.contacts||{}),updates=[...(contacts.directoryCreated?[{...contacts.directoryCreated,action:'create'}]:[]),...(contacts.directoryEdits||[]).map(update=>({...update,action:'edit'}))];
+   const own=updates.filter(update=>same(update.by,actor.id)).map(update=>({id:key(`${office.id}:${update.at}:${update.by}`),actor:update.by,at:update.at,action:update.action,title:update.action==='create'?'Member office added':'Office details updated',note:update.action==='create'?'Added the member office to the directory.':'Updated directory details: '+Object.keys(update.after||{}).filter(field=>field!=='version').map(field=>({name:'office name',zone:'zone',location:'location',contactNames:'contacts',emails:'email',phones:'phone',verticals:'verticals',joinedDate:'joining date',representatives:'representatives',address:'address'}[field]||field)).join(', ')}));
+   events.push(...buildEvents({source:`directory:${office.id}`,title:office.name,path:`/crm/offices-directory/${office.id}`,events:own,actor}));
+  }
+  const [payments]=await pool.execute('SELECT lead_id,payload FROM crm_dbms_collections');
+  for(const row of payments){
+   const source=operationRows.find(item=>item.id===row.lead_id);if(!source)continue;
+   const subscription=parse(source.payload);if(!operationsPolicy.canRead(subscription,actor))continue;
+   const ledger=parse(row.payload),path=`/crm/dbms-subscriptions/${row.lead_id}`,title=`${subscription.officeName} / DBMS subscription`;
+   events.push(...buildEvents({source:`dbms:${row.lead_id}`,title,path,events:ledger.audit,actor}));
+   for(const receipt of ledger.receipts||[]){
+    const returned=receipt.status==='Changes requested'&&receipt.returnTo==='Lead Manager';
+    const mine=actor.chairman?receipt.status==='Pending':actor.manage?receipt.status==='Manager review'||receipt.status==='Changes requested'&&!returned:returned&&same(receipt.submittedBy,actor.id);
+    const waiting=actor.lead&&same(receipt.submittedBy,actor.id)&&['Manager review','Pending'].includes(receipt.status);
+    if(mine||waiting)items.push({id:`dbms:${row.lead_id}:${receipt.id}`,kind:'DBMS payment',title,path,status:receipt.status,owner:mine?'You':receipt.status==='Pending'?'Chairman':'GM/SM',dueDate:null,nextAction:waiting?'Await payment review':returned?'Correct subscription payment update':'Review subscription payment proof'});
+   }
+  }
  }
  const [tasks]=await pool.execute("SELECT payload FROM work_tasks WHERE status<>'Draft' AND (owner_id=? OR reviewer_id=? OR created_by=? OR JSON_CONTAINS(payload,CAST(? AS JSON),'$.contributorIds'))",[actor.id,actor.id,actor.id,JSON.stringify(actor.id)]);
  for(const row of tasks){

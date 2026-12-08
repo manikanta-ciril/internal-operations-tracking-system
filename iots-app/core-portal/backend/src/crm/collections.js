@@ -5,9 +5,9 @@ const {limited,grantClause}=require("./access");
 const {issuePreview,verifyPreview}=require("./proof-preview");
 const {notifyCollection}=require("./collection-notifications");
 module.exports = function registerCollections(router, {pool, ledger=null}) {
-  const table=ledger ? "crm_membership_collections" : "crm_collections";
-  const base=ledger ? "/api/auth/crm/membership-collections" : "/api/auth/crm/collections";
-  const validId=id=>ledger ? /^\d+-20\d{2}$/.test(id) : /^\d+$/.test(id);
+  const table=ledger?.table || (ledger ? "crm_membership_collections" : "crm_collections");
+  const base=ledger?.base || (ledger ? "/api/auth/crm/membership-collections" : "/api/auth/crm/collections");
+  const validId=ledger?.validId || (id=>ledger ? /^\d+-20\d{2}$/.test(id) : /^\d+$/.test(id));
   async function defaults(id,user){
     if(ledger){await ledger.authorize?.(user,id);return ledger.defaults(id);}
     const snapshot=await require("./snapshot").readSnapshot(pool,id,{},user);
@@ -61,7 +61,7 @@ module.exports = function registerCollections(router, {pool, ledger=null}) {
   endpoint("get","/api/auth/crm/collections/:id", async (req,res) => {
     const user = await actor(req);
     policy.requireThat(validId(req.params.id),"Choose a valid lead.",400);
-    const initial = await defaults(req.params.id,user);
+    let initial = await defaults(req.params.id,user);
     const [[row]] = await pool.execute(`SELECT revision,payload FROM ${table} WHERE lead_id=?`,[req.params.id]);
     res.set("Cache-Control","no-store").json({record:row ? {...merge(initial,parse(row)),revision:row.revision} : {...initial,revision:0},permissions:user});
   });
@@ -82,12 +82,12 @@ module.exports = function registerCollections(router, {pool, ledger=null}) {
     const user = await actor(req);
     policy.requireThat(validId(req.params.id),"Choose a valid lead.",400);
     policy.requireThat(req.body && Number.isInteger(req.body.revision),"Reload the collection record.",409);
-    const initial = await defaults(req.params.id,user);
+    let initial = await defaults(req.params.id,user);
     let uploaded;
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
-      if(ledger)await ledger.authorize?.(user,req.params.id,connection);
+      if(ledger){await ledger.authorize?.(user,req.params.id,connection,req.body);initial=await ledger.defaults(req.params.id,connection);}
       else await require("./access").lockLeadAccess(connection,user,req.params.id);
       await connection.execute(`INSERT IGNORE INTO ${table}(lead_id,payload) VALUES (?,?)`,[req.params.id,JSON.stringify(initial)]);
       const [[row]] = await connection.execute(`SELECT revision,payload FROM ${table} WHERE lead_id=? FOR UPDATE`,[req.params.id]);

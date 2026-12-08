@@ -14,6 +14,8 @@ test('assigned work stays scoped, manager/Chairman review owners differ, acknowl
  const pool={execute:async(sql)=>{
   if(sql.includes('FROM work_tasks'))return [[]];
   if(sql.includes('FROM operations_records'))return [[]];
+  if(sql.includes('FROM crm_dbms_collections'))return [[]];
+  if(sql.includes('SELECT id,name,contacts FROM member_offices'))return [[]];
   if(sql.includes('FROM membership_agreements'))return [[]];
   if(sql.includes('FROM crm_lead_followups'))return [[]];
   if(sql.includes('FROM membership_followups'))return [[{cycle_id:cycle,name:'Test office',payload:flag}]];
@@ -39,4 +41,21 @@ test('acknowledgement belongs only to the signed-in employee and invalid keys ar
  const response=()=>({code:200,status(code){this.code=code;return this;},set(){return this;},json(body){this.body=body;}});
  let res=response();await routes.post({session:{employee_id:3},body:{id:'a'.repeat(64),employeeId:2}},res);assert.equal(res.code,200);assert.equal(writes[0].args[0],3);
  res=response();await routes.post({session:{employee_id:3},body:{id:'invalid'}},res);assert.equal(res.code,400);assert.equal(writes.length,1);
+});
+test('directory work and separate DBMS receipt events feed own daily activity and correct review owners',async()=>{
+ const id='12345678-1234-1234-1234-123456789012',at='2026-12-08T03:00:00Z';
+ const source={module:'dbms-subscriptions',type:'subscription',officeName:'Member office',ownerId:3,ownerName:'Lead manager',createdBy:3,createdAt:at,stage:'Payment pending',dueDate:'2026-12-08',values:{},events:[]};
+ const ledger={receipts:[{id:'receipt',status:'Manager review',submittedBy:3}],audit:[{action:'raise',actor:3,at,reason:'Reported subscription payment',collection:{amountCents:100000,status:'Manager review'}}]};
+ const pool={execute:async sql=>{
+  if(sql.includes('FROM operations_records'))return [[{id,payload:source}]];
+  if(sql.includes('SELECT id,name,contacts FROM member_offices'))return [[{id:'1001',name:'Member office',contacts:{directoryCreated:{by:3,at},directoryEdits:[{by:4,at,after:{location:'Another city'}}]}}]];
+  if(sql.includes('FROM crm_dbms_collections'))return [[{lead_id:id,payload:ledger}]];
+  return [[]];
+ }};
+ const employee=await readInbox(pool,{id:3,lead:true});
+ assert(employee.activity.some(item=>item.path==='/crm/offices-directory/1001'));
+ assert(employee.activity.some(item=>item.path==='/crm/dbms-subscriptions/'+id&&item.message.includes('1,000')));
+ assert.equal(employee.items.find(item=>item.kind==='DBMS payment').owner,'GM/SM');
+ assert((await readInbox(pool,{id:2,manage:true})).items.some(item=>item.kind==='DBMS payment'&&item.owner==='You'));
+ ledger.receipts[0].status='Pending';assert((await readInbox(pool,{id:1,chairman:true})).items.some(item=>item.kind==='DBMS payment'&&item.owner==='You'));
 });

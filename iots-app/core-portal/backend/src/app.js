@@ -5,6 +5,7 @@ const authJson = express.json({ limit: '8kb' });
 const collectionJson = express.json({ limit: '3mb' });
 app.use('/api/auth/crm/collections', collectionJson);
 app.use('/api/auth/crm/membership-collections', collectionJson);
+app.use('/api/auth/crm/dbms-collections',collectionJson);
 app.use('/api/auth/crm/membership-agreements', collectionJson);
 app.use('/api/auth/crm/lead-followups', express.json({limit:'32kb'}));
 app.use('/api/auth/operations', express.json({limit:'14mb'}));

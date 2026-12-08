@@ -81,6 +81,7 @@ const definitions={
   ],{managementCreate:true,reviews:['Submitted'],gates:{Submitted:['outcome']},finalStages:['Completed'],categories:['Instruction evidence','Completion evidence']})
  })
 };
+require('./member-workflows')(definitions,{field,select,type,required});
 for(const module of Object.values(definitions))for(const recordType of Object.values(module.types)){
  recordType.categories ||= ['Supporting document'];recordType.finalStages ||= [recordType.stages.at(-1)];recordType.exceptions ||= [];
 }

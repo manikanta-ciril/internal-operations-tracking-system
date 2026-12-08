@@ -32,7 +32,7 @@ My assigned leads: existing CRM grants, lead details and royalty receipt review 
 
 Agreements: type/prepared date, annual dates, draft/supporting versions, internal GM/SM review, coordinated Legal response, Chairman escalation, sent recipient/channel/date, acknowledgement, partial signature, signed-copy verification, final document and archive. Renew agreement creates the next contiguous annual term. Linked renewal dates and type cannot later be changed to break that chain.
 
-Tasks and daily report: new operational work uses the existing source-derived inbox, required acknowledgements and own activity. Seen alerts are not completed work. Calendar shows older open deadlines; report date filters do not hide urgent old work.
+Tasks and daily report: source events for the selected day appear in scrollable cards grouped as Member Offices, Office Space portal and Operations. Cards retain source links, actual timestamps, outcomes and captured field labels. Include assigned work in report uses the existing report builder and avoids identical included lines. DBMS payment audit events also feed daily work. Seen alerts are not completed work; older deadlines stay in the calendar.
 
 Overview: period record activity, current action ownership, module/vertical counts, urgent sources and agreement/member snapshot. Membership remains office-wide across verticals. Financial source workspace is retained separately. Operational CSV/Excel/print-to-PDF does not replace financial ledgers.
 
@@ -40,61 +40,33 @@ Overview: period record activity, current action ownership, module/vertical coun
 
 ## DBMS subscriptions | /crm/dbms-subscriptions
 
-Track interest and discussion first; confirmation needs its reference and annual dates. The confirmed record derives its next renewal deadline. Record external dues/access information separately from membership receipts.
+Start with the member office cards. Open an office and record introduction, contact and interest. Interested offices proceed to the DBMS agreement, annual dates and signed document review. GM/SM sets the subscription fee. Employee reports payment, GM/SM verifies proof and Chairman previews and approves or returns it. Approved amounts, pending receipts and outstanding balances remain in a separate DBMS ledger. Activation requires the settled approved fee and access reference, then schedules annual renewal. Billed dates cannot change; create the next annual term.
 
-Subscription coordination: Not discussed → Introduced → Interested → Details shared → Follow-up → Confirmed → Archived.
+DBMS office subscription: Not discussed → Introduced → Interested → Agreement pending → Payment pending → Active → Archived.
 
-Create with title, owner and due date; member office. Fields: Contact person, Contact details, Reporting period, CRM lead IDs, Related operational record, Requirements and background, Discussion date, Information requested, Details shared date, Subscription / external billing reference, Confirmation date, Annual subscription starts, Annual subscription ends, Dues reported by the authorised billing team.
+Create with title, owner and due date; member office. Fields: Member contact, Contact details, Introduced / discussed on, Member requirements / interest notes, Subscription starts, Subscription ends, DBMS agreement reference, Agreement signed on, DBMS subscription / access reference.
 
-Before completing Not discussed: Contact person, Discussion date.
+Before completing Not discussed: Member contact, Introduced / discussed on.
 
-Before completing Introduced: Contact person, Discussion date.
+Before completing Introduced: Member requirements / interest notes.
 
-Before completing Interested: Information requested.
+Before completing Agreement pending: DBMS agreement reference, Agreement signed on, Subscription starts, Subscription ends, document Signed DBMS agreement.
 
-Before completing Details shared: Details shared date.
-
-Before completing Follow-up: Confirmation date, Subscription / external billing reference, Annual subscription starts, Annual subscription ends.
-
-GM/SM review gates: Follow-up. GM/SM can return with reason or escalate to Chairman.
+GM/SM review gates: Agreement pending. GM/SM can return with reason or escalate to Chairman.
 
 Exceptions: Not interested, Deferred. Record reason; resume only after resolving it.
 
 ## Market reports | /crm/market-reports
 
-Create a project with period, vertical and expected offices. Saving creates one member request per office. Receive, clarify and verify each submission. Parent consolidation is blocked until all expected inputs are accepted or archived. Retain draft, proofreading, corrections, final PDF, delivery and distribution.
+CIRIL requests or receives a report from a specific member office. Choose Month, Quarter, Half-year, Year or Other and the period. A monthly period uses YYYY-MM. Record Requested with request date or Received with received date. Record received report updates a request. Creation timestamp and event snapshots are server-owned. No inter-office request, distribution, production workflow or Additional record details panel is needed. Earlier project records remain readable for history.
 
-Report project: Data collection → Data consolidation → Draft preparation → Proofreading → Corrections → Finalisation → Printing → Delivery → Distribution → Archived.
+Member market report: Requested → Received → Closed.
 
-Create with title, owner and due date; CRM vertical. Fields: Contact person, Contact details, Reporting period, CRM lead IDs, Related operational record, Requirements and background, Reporting cycle (required), Offices expected to submit (required), Required data category, Production / proofreading notes, Printing order, Copies received, Distribution date, Distribution recipients.
+Create with title, owner and due date; member office. Fields: Reporting cycle (required), Report period (required), CIRIL requested on, CIRIL received on, Member contact, Contact details.
 
-Before completing Data collection: Reporting period, Offices expected to submit.
+Before completing Requested: CIRIL requested on.
 
-Before completing Data consolidation: Required data category.
-
-Before completing Draft preparation: document Draft report.
-
-Before completing Finalisation: document Final report.
-
-Before completing Printing: Printing order.
-
-Before completing Delivery: Copies received.
-
-Before completing Distribution: Distribution date, Distribution recipients.
-
-GM/SM review gates: Proofreading, Finalisation. GM/SM can return with reason or escalate to Chairman.
-
-Member submission: Requested → Received → Clarification required → Verification → Accepted → Archived.
-
-Create with title, owner and due date; member office; CRM vertical. Fields: Contact person, Contact details, Reporting period, CRM lead IDs, Related operational record, Requirements and background, Report project (required), Request date (required), Data category (required), Received date, Submitting representative, Clarification / correction requested, Clarification resolution.
-
-Before completing Received: Received date, Submitting representative, document Source data.
-
-Before completing Clarification required: Clarification resolution.
-
-Before completing Verification: Reporting period, Data category.
-
-GM/SM review gates: Verification. GM/SM can return with reason or escalate to Chairman.
+Before completing Received: CIRIL received on.
 
 ## Printing and stationery | /operations/printing-conferences
 
@@ -152,35 +124,21 @@ Create with title, owner and due date. Fields: Contact person, Contact details, 
 
 ## Listings | /crm/listings
 
-Receive and verify the office/property details and photos/documents. Review before upload/publication where required. Record actual portal reference, URL and publication confirmation. Corrections, expiry and withdrawal retain history.
+Manually log a listing you posted or updated on officespace.ciril.in. Include the actual posted date and URL, property name/type, member office, location/address, offered area, furnishing, rent/maintenance, amenities and work performed. The URL must be the actual HTTPS portal domain. IOTS records the work; it does not publish the listing.
 
-Property listing: Received → Information check → Ready for upload → Upload in progress → Published → Closed.
+Listing work log: Recorded → Closed.
 
-Create with title, owner and due date; member office; CRM vertical. Fields: Contact person, Contact details, Reporting period, CRM lead IDs, Related operational record, Requirements and background, Property name / reference (required), Received date (required), Listing source, Property type (required), Property location (required), Area, Area unit, Availability, Asking price / rent reported by member, Property specifications, Portal listing reference, Confirmed publication date, Published listing URL, Listing expiry date, Missing information / correction reason.
-
-Before completing Information check: Area, Availability, Requirements and background, document Property photo.
-
-Before completing Upload in progress: Portal listing reference, Confirmed publication date, Published listing URL.
-
-GM/SM review gates: Ready for upload. GM/SM can return with reason or escalate to Chairman.
-
-Exceptions: Information incomplete, Clarification required, Update required, Rejected, Expired, Withdrawn. Record reason; resume only after resolving it.
+Create with title, owner and due date; member office. Fields: Property name (required), Posted on (required), Office Space listing URL (required), Property type (required), City / location (required), Property address, Area offered, Area unit, Furnishing, Rent / price and maintenance, Amenities, Building and property details, Work performed (required).
 
 ## Enquiries | /crm/enquiries
 
-Verify linked listing/office; record forwarding contact/channel/date/evidence, acknowledgement and member/client response. Rerouting requires reason and retains prior office. Forwarding is not a client response or concluded deal.
+Manually record communication with an external client or member office. Capture contact details, actual date/channel, requirement, location/budget/area, optional related listing, outcome and next follow-up. Member enquiries require the linked member office. No portal enquiry ID or legacy routing workflow is required. Future contact dates are rejected.
 
-Portal enquiry: New → Verification pending → Ready to forward → Forwarded → Awaiting acknowledgement → Acknowledged → Follow-up required → Status received → Closed.
+Client / member enquiry: Open → Follow-up → Closed.
 
-Create with title, owner and due date; member office; CRM vertical. Fields: Contact person, Contact details, Reporting period, CRM lead IDs, Related operational record, Requirements and background, Portal enquiry reference (required), Received date (required), Client name (required), Client contact details (required), Client requirement (required), Related listing (required), Property location, Forwarded date, Member recipient, Forwarding channel, Member acknowledgement date, Latest response reported by member, Member response date, Client reply confirmed on, Final coordination outcome.
+Create with title, owner and due date. Fields: Client type (required), Client / member contact (required), Contact details (required), Contact date (required), Channel (required), Requirement / enquiry (required), Location preference, Budget / area needed, Related portal listing URL, Conversation outcome (required), Coordinating member contact.
 
-Before completing Ready to forward: Forwarded date, Member recipient, Forwarding channel, document Forwarding evidence.
-
-Before completing Awaiting acknowledgement: Member acknowledgement date.
-
-Before completing Follow-up required: Latest response reported by member, Member response date.
-
-Before completing Status received: Final coordination outcome.
+Before completing Follow-up: Conversation outcome.
 
 ## Quarterly lead exchange | /operations/lead-exchange
 
@@ -332,13 +290,13 @@ Chairman assigns employee directly; verify employee task/alert and manager visib
 
 Log call with actual contact/outcome/notes and next action. Complete an intermediate stage. Expect callback retained. Complete follow-up with outcome note. Expect history retained. Future contact date must be rejected.
 
-## T06 Market inputs
+## T06 Market reports
 
-Create project with two offices. Expect two requests. Accept one and attempt consolidation: blocked. Complete both, draft, proofread and review. Non-PDF final report rejected. Record actual recipients and delivery before archive.
+Create a monthly CIRIL request for one office and YYYY-MM period. Verify immutable creation time. Use Record received report with actual received date. Create a directly received report for another office. Confirm no distribution/member receipt confirmation controls or Additional record details panel. Duplicate office/period request is rejected.
 
 ## T07 Listing and enquiry
 
-Record listing details/photos and actual publication. Create enquiry for matching office/listing, forward with evidence. Expect waiting for acknowledgement/reply. Reroute with reason; verify old office history. No deal/royalty automatically inferred.
+Record a posted listing with its real Office Space URL and property/work details. Log an external client enquiry and a member office conversation with outcomes and callbacks. Verify neither requires a portal enquiry ID nor offers legacy rerouting. No deal or royalty is automatically inferred.
 
 ## T08 Annual agreement
 

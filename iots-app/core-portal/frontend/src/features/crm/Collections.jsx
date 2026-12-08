@@ -13,10 +13,11 @@ async function proofFile(file) {
   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=()=>reject(new Error("File could not be read. Select it again."));reader.readAsDataURL(file);});
   return {name:file.name,data};
 }
-export default function Collections({leadId,membership=false,onSaved}) {
-  const base=membership?"/api/auth/crm/membership-collections/":"/api/auth/crm/collections/";
-  const expectedLabel=membership?"Annual membership fee":"Expected royalty";
-  const editLabel=membership?"Edit annual membership fee":"Edit royalty";
+export default function Collections({leadId,membership=false,dbms=false,onSaved}) {
+  membership=membership||dbms;
+  const base=dbms?"/api/auth/crm/dbms-collections/":membership?"/api/auth/crm/membership-collections/":"/api/auth/crm/collections/";
+  const expectedLabel=dbms?"DBMS subscription fee":membership?"Annual membership fee":"Expected royalty";
+  const editLabel=dbms?"Edit DBMS subscription fee":membership?"Edit annual membership fee":"Edit royalty";
   const [data,setData]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
   const [dialog,setDialog]=useState(null),[draft,setDraft]=useState(null),[notice,setNotice]=useState("");
   const [hasProof,setHasProof]=useState(false);
@@ -63,17 +64,17 @@ export default function Collections({leadId,membership=false,onSaved}) {
   const canCollect=permissions.manage||permissions.lead;
   const closeDialog=()=>{if(!busy)setDialog(null);};
   return <section className="crm-collections">
-    <header className="crm-collections-heading"><div><h2>{membership?"Membership & collections":"Royalty & collections"}</h2><p className="crm-muted">{membership?"Annual membership / INR":"CIRIL's share / INR"}</p></div>{draft&&<span className="crm-save-state">Unsaved changes</span>}</header>
+    <header className="crm-collections-heading"><div><h2>{dbms?"DBMS subscription payments":membership?"Membership & collections":"Royalty & collections"}</h2><p className="crm-muted">{dbms?"Subscription agreement and approved receipts / INR":membership?"Annual membership / INR":"CIRIL's share / INR"}</p></div>{draft&&<span className="crm-save-state">Unsaved changes</span>}</header>
     {error&&!dialog&&<p role="alert">{error}</p>}<p className="crm-save-notice" role="status">{notice}</p>
     <dl className="crm-collection-totals crm-royalty-cards">
       <div><Wallet size={18} className="crm-metric-icon"/><dt>{expectedLabel}</dt>{permissions.manage&&<div className="crm-metric-action"><IconAction label={editLabel} disabled={busy} onClick={()=>{setError("");setDialog("expectation");}}><Pencil size={16}/></IconAction></div>}<dd className="crm-royalty-value"><span>{money(expected)}</span>{!membership&&<><span aria-hidden="true" className="crm-value-divider">|</span><span>{percentage}%</span></>}</dd><p className="crm-expected-date">{readableDate(expectedDate)}</p></div>
       <div><CheckCircle2 size={18} className="crm-metric-icon"/><dt>Approved received</dt>{canCollect&&<div className="crm-metric-action"><IconAction label={permissions.manage?"Record collection with proof":"Raise collection update"} disabled={busy||!!draft} onClick={()=>{setError("");setDialog("receipt");}}><Plus size={16}/></IconAction></div>}<dd>{money(approved)}</dd><small>Chairman-approved receipts</small></div>
       <div><Clock3 size={18} className="crm-metric-icon"/><dt>Awaiting review</dt><dd>{money(pending)}</dd><small>Manager verification or Chairman approval</small></div>
-      <div><Landmark size={18} className="crm-metric-icon"/><dt>Outstanding</dt>{permissions.manage&&<div className="crm-metric-action"><IconAction label={membership?"Save annual membership fee":"Save royalty changes"} disabled={busy||!draft} onClick={()=>save({action:"expectation",...draft})}><Save size={16}/></IconAction></div>}<dd>{money(expected===null?null:Math.max(0,expected-approved))}</dd><small>Expected minus approved received</small></div>
+      <div><Landmark size={18} className="crm-metric-icon"/><dt>Outstanding</dt>{permissions.manage&&<div className="crm-metric-action"><IconAction label={dbms?"Save DBMS subscription fee":membership?"Save annual membership fee":"Save royalty changes"} disabled={busy||!draft} onClick={()=>save({action:"expectation",...draft})}><Save size={16}/></IconAction></div>}<dd>{money(expected===null?null:Math.max(0,expected-approved))}</dd><small>Expected minus approved received</small></div>
     </dl>
     {canCollect&&<Button variant="outline" disabled={busy||!!draft} onClick={()=>{setError("");setDialog("receipt");}}>{permissions.manage?"Record collection":"Raise collection update"}</Button>}
-    <CollectionHistory membership={membership} record={record} permissions={permissions} disabled={busy||!!draft} onForward={receipt=>{setError("");setDialog({kind:"forward",receipt});}} onReview={receipt=>{setError("");setDialog({kind:"review",receipt});}} onCorrection={(receipt,kind)=>{setError("");setDialog({kind,receipt});}}/>
-    {["return","resubmit"].includes(dialog?.kind)&&<CollectionDialog title={dialog.kind==="return"?"Return membership update":"Resubmit membership update"} onClose={closeDialog}><form className="crm-collection-form" onSubmit={event=>{event.preventDefault();save({action:dialog.kind,id:dialog.receipt.id,note:new FormData(event.currentTarget).get("note")});}}><label className="crm-form-wide">{dialog.kind==="return"?"Correction needed":"Correction details"}<textarea name="note" required minLength={3} maxLength={2000}/></label>{error&&<p role="alert">{error}</p>}<Button disabled={busy}>Send update</Button></form></CollectionDialog>}
+    <CollectionHistory dbms={dbms} membership={membership} record={record} permissions={permissions} disabled={busy||!!draft} onForward={receipt=>{setError("");setDialog({kind:"forward",receipt});}} onReview={receipt=>{setError("");setDialog({kind:"review",receipt});}} onCorrection={(receipt,kind)=>{setError("");setDialog({kind,receipt});}}/>
+    {["return","resubmit"].includes(dialog?.kind)&&<CollectionDialog title={dialog.kind==="return"?"Return payment update":"Resubmit payment update"} onClose={closeDialog}><form className="crm-collection-form" onSubmit={event=>{event.preventDefault();save({action:dialog.kind,id:dialog.receipt.id,note:new FormData(event.currentTarget).get("note")});}}><label className="crm-form-wide">{dialog.kind==="return"?"Correction needed":"Correction details"}<textarea name="note" required minLength={3} maxLength={2000}/></label>{error&&<p role="alert">{error}</p>}<Button disabled={busy}>Send update</Button></form></CollectionDialog>}
     {dialog?.kind === "review"&&<CollectionReview evidenceBase={base.slice(0,-1)} leadId={leadId} receipt={dialog.receipt} canReview={permissions.chairman&&dialog.receipt.status==="Pending"&&dialog.receipt.submittedBy!==permissions.id&&dialog.receipt.forwardedBy!==permissions.id} busy={busy} error={error} onClose={closeDialog} onSave={save}/>}
     {dialog==="expectation"&&<CollectionDialog title={editLabel} onClose={closeDialog}><form className="crm-collection-form" onSubmit={event=>{event.preventDefault();setDraft(Object.fromEntries(new FormData(event.currentTarget)));setDialog(null);setNotice("Changes applied locally. Use the save icon to save changes.");}}>
       <label>{expectedLabel} (INR)<input name="amount" type="number" min={(approved+pending)/100} max="999999999.99" step=".01" required defaultValue={expected===null?"":expected/100}/></label>
@@ -91,7 +92,7 @@ export default function Collections({leadId,membership=false,onSaved}) {
       {!permissions.manage&&<label className="crm-form-wide">Member communication<textarea name="communication" required minLength={3} maxLength={2000} placeholder="Member contacted, date, call or email, and payment confirmation"/></label>}
       {dialog?.receipt?.communication&&<p className="crm-form-wide crm-raised-note"><strong>Lead Manager update</strong><br/>{dialog.receipt.communication}<br/>{dialog.receipt.note}</p>}
       <label className="crm-form-wide">{permissions.manage?"Manager verification notes":"Collection notes"}<textarea placeholder={permissions.manage?"Reviewed the proof. Please review and approve this collection.":undefined} name="note" minLength={3} maxLength={2000} required/></label>
-      {record.expectedCents===null&&<p className="crm-form-wide">{membership?"Set the annual membership fee before recording payments.":"A manager must set expected royalty before recording collections."}</p>}
+      {record.expectedCents===null&&<p className="crm-form-wide">{dbms?"GM/SM must set the subscription fee after the annual dates are saved.":membership?"Set the annual membership fee before recording payments.":"A manager must set expected royalty before recording collections."}</p>}
       <div className="crm-dialog-actions crm-form-wide"><Button type="button" variant="outline" disabled={busy} onClick={closeDialog}>Cancel</Button><Button disabled={busy||record.expectedCents===null}>{busy?"Sending...":permissions.manage?"Send to Chairman":"Send to managers"}</Button></div>
     </form></CollectionDialog>}
   </section>;

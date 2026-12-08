@@ -6,6 +6,7 @@ const {requireThat}=require('../crm/collection-policy');
 const base='/api/auth/operations';
 async function insert(connection,id,record){await connection.execute('INSERT INTO operations_records(id,module_key,owner_id,created_by,office_id,payload,dedupe_key) VALUES (?,?,?,?,?,?,?)',[id,record.module,record.ownerId,record.createdBy,record.officeId,JSON.stringify(record),policy.dedupeKey(record)]);}
 module.exports=function register(router,{pool}){
+ require('./dbms-payments')(router,{pool});
  function endpoint(method,suffix,handler){router[method](base+suffix,async(req,res)=>{
   try{const user=await repository.actor(pool,req.session.employee_id);res.set('Cache-Control','no-store');await handler(req,res,user);}
   catch(error){const duplicate=error.code==='ER_DUP_ENTRY';res.status(error.status||(duplicate?409:503)).json({message:error.status?error.message:duplicate?'A record already exists for this office, reporting cycle or portal reference. Open the existing record.':'Operations could not be loaded or saved. Reload and retry.'});}

@@ -12,9 +12,11 @@ export default function MembershipReportActivity({date,employeeId,onInclude,disa
   return()=>controller.abort();
  },[date,employeeId]);
  const entries=result?.date===date?result.data:[];
- return <section className="membership-report-activity"><h2>Assigned work recorded today</h2>
+ const category=path=>/^\/crm\/(listings|enquiries)/.test(path)?'Office Space portal':path.startsWith('/crm/')?'Member Offices':path.startsWith('/operations/')?'Operations':'Other assigned work';
+ const groups=Object.groupBy(entries,entry=>category(entry.path));
+ return <section className="membership-report-activity"><h2>Assigned work recorded today</h2><p className="report-activity-date">Activity recorded on {date}. Source records retain the full history.</p>
   {error?<p role="alert">{error}</p>:!result||result.date!==date?<p role="status">Loading assigned work activity...</p>:!entries.length?<p>No assigned work activity recorded for this date.</p>:<>
-   <ul>{entries.map(entry=><li key={entry.id}><strong>{entry.recordTitle}: {entry.title}</strong><p>{entry.message}</p><WorkspaceLink to={entry.path}>Open source record</WorkspaceLink></li>)}</ul>
+   <div className="report-activity-groups">{Object.entries(groups).map(([name,items])=><section className="report-activity-group" key={name}><h3>{name}</h3><div className="report-activity-cards" tabIndex={0} role="region" aria-label={`${name} activity on ${date}`}>{Object.entries(Object.groupBy(items,entry=>entry.path)).map(([path,events])=><article key={path}><h4>{events[0].recordTitle}</h4>{events.map(entry=><div key={entry.id}><strong>{entry.title}</strong><p>{entry.message}</p><time>{new Date(entry.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})} IST</time></div>)}<WorkspaceLink to={path}>Open source record</WorkspaceLink></article>)}</div></section>)}</div>
    <Button variant="outline" disabled={disabled} onClick={()=>onInclude(entries)}>Include assigned work in report</Button>
   </>}
  </section>;
