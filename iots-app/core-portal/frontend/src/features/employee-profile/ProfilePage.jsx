@@ -10,6 +10,7 @@ import Overview from "./tabs/Overview";
 import PersonalDetails from "./tabs/PersonalDetails";
 import Security from "./tabs/Security";
 import Preferences from "./tabs/Preferences";
+import ProfileLeaveSummary from '../employee-attendance/ProfileLeaveSummary';
 
 const sections = [
   { id: "overview", label: "Overview", View: Overview },
@@ -48,6 +49,7 @@ export default function ProfilePage() {
           </button>
         </div>
       </section>
+      <ProfileLeaveSummary />
       <Tabs
         label="Profile sections"
         items={sections}

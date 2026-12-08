@@ -2,6 +2,20 @@
 /* Critique: preserve calendar density; gradient requested for remaining leave only. */
 :root { --leave-low: #a44747; --leave-high: #396650; --leave-mid: #c09860; --leave-dark-low:#e49999; --leave-dark-high:#8bc3a3; }
 .dark { --leave-low:var(--leave-dark-low); --leave-high:var(--leave-dark-high); }
+.plans-side-stack { min-width:0; display:grid; gap:20px; }
+.plans-side-stack[data-has-details="true"]>.plans-day-pane { max-height:320px; overflow-y:auto; overscroll-behavior-y:contain; scrollbar-gutter:stable; }
+.plans-side-stack[data-has-details="true"]>.plans-day-pane .plans-empty { min-height:180px; }
+.plans-side-stack[data-has-details="true"]>.plans-day-pane.plans-day-expanded { height:640px; max-height:75dvh; }
+.plans-side-stack[data-has-details="true"]>.plans-day-pane>header { position:sticky; top:0; z-index:1; background:var(--surface); }
+.plans-side-stack>.leave-workspace { margin:0; padding:20px; max-height:440px; overflow-y:auto; overscroll-behavior-y:contain; scrollbar-gutter:stable; border:1px solid var(--line,var(--border)); border-radius:12px; background:var(--surface); }
+.plans-side-stack .leave-balances { grid-template-columns:1fr; gap:12px; }
+.plans-side-stack .leave-heading { flex-wrap:wrap; }
+.plans-side-stack .leave-record>header { flex-wrap:wrap; }
+.plans-side-stack>section:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+.profile-leave-summary { display:flex; justify-content:space-between; align-items:center; gap:24px; padding:16px 0; margin-bottom:16px; border-bottom:1px solid var(--line,var(--border)); }
+.profile-since { display:inline-block; background:var(--gold-soft); color:var(--gold-ink); border-radius:6px; padding:4px 8px; font-size:13px; }
+.profile-leave-summary small { display:block; color:var(--muted); font-size:12px; line-height:1.6; }
+.profile-leave-total { width:360px; max-width:100%; font-variant-numeric:tabular-nums; }
 .leave-workspace { margin-top:24px; padding-top:24px; border-top:1px solid var(--border); }
 .leave-heading,.leave-employee>header,.leave-record>header,.leave-balance-heading,.attendance-calendar-actions { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
 .leave-heading h3,.leave-employee h4 { margin:0; }
@@ -33,3 +47,4 @@
 .employee-workspace .attendance-calendar-view .ui-calendar .calendar-day.leave-pending { color:var(--gold-ink); border:2px dashed var(--gold); }
 @media(max-width:640px) { .leave-balances { grid-template-columns:1fr; gap:16px; } .leave-heading { flex-wrap:wrap; } .attendance-calendar-actions { flex-wrap:wrap; } .leave-record>header { flex-direction:column; } .leave-date-fields { grid-template-columns:1fr; } }
 @media(prefers-reduced-motion:reduce) { .leave-workspace *, .leave-form * { animation:none; transition:none; } }
+@media(max-width:640px) { .profile-leave-summary { align-items:stretch; flex-direction:column; gap:16px; } .profile-leave-total { width:100%; } }

@@ -17,10 +17,15 @@
 | Bhavani | 2 December 2025 | 2 June 2026 | Provided |
 | Sai Deepthi | 22 October 2026 | 22 April 2027 | Provided |
 | Deva Manikanta | 1 September 2026 | 1 March 2027 | Provided |
-| Manasa | 8 December 2024 | 8 June 2025 | Assumed as requested |
-| Ipsheeta | 8 December 2024 | 8 June 2025 | Assumed as requested |
+| Manasa | 10 March 2025 | 10 September 2025 | Provided correction |
+| Ipsheeta | 11 April 2022 | 11 October 2022 | Provided correction |
+| Harshitha | 25 August 2025 | 25 February 2026 | Provided |
 
 Unknown joining dates remain unset. GM/SM or Chairman can record them under Attendance, Employee leave and approvals. Changes are logged; dates conflicting with active leave are rejected. The migration inserts supplied profiles without overwriting existing dates on subsequent startups.
+
+Confirmed dates above replace the earlier assumptions. `database/correct-leave-joining-dates.js` applies this explicit correction transactionally, records previous/new values, rejects active-leave conflicts and skips unchanged dates when rerun.
+
+The profile shows a Since tag and a current-year total out of 39. This total subtracts approved leave only; pending reservations are labelled separately. Detailed per-type available balances still reserve pending days to prevent overspending. Plans and leave details are stacked beside the calendar with independent keyboard-accessible scrolling. Expand/Collapse changes the plans pane height without moving the calendar or resetting its state.
 
 ## Employee walkthrough
 
@@ -71,3 +76,9 @@ Half-days, medical attachments, manager revocation of approved leave, payroll de
 - Additive migration applied; API restarted and readiness returned true. Live leave-request count remained zero.
 - System Design template cloned and schema-validated; Desktop DOCX/PDF rendered and checked, six pages, no unfilled placeholders. Reference SHA-256 unchanged.
 - Real employee/GM/Chairman account acceptance and payroll integration were not exercised.
+
+### Joining-date and layout refinement
+
+- Confirmed corrections applied to live profiles with before/after audit entries; rerunning the correction script made no additional changes.
+- Six leave policy/API tests passed with the corrected probation dates. Browser tests passed for Since tags, approved-only total, immediate pending-label refresh, expand/collapse, genuine scrolling with seven plans, both scroll regions, mobile layout and role decisions.
+- Production build and source style checks passed. Independent finish review: ship. Desktop guide regenerated and rendered with confirmed dates.

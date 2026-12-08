@@ -79,7 +79,7 @@ content = {
 50: 'Calendar marks pending and approved leave. Normal notifications inform the employee and reviewers. Leave does not trigger assignment acknowledgement popups.',
 59: 'Pending reservations prevent overspending. Approved days reduce available balance. Cross-year ranges allocate dates independently to each January–December allowance.',
 60: 'Each request has a server-generated UUID and revision. Decision events record actor, time, status and note; creation timestamp is immutable.',
-61: 'Joining dates supplied for Praneeth, Bhavani, Sai Deepthi and Deva Manikanta are retained. Manasa and Ipsheeta use 8 December 2024, explicitly flagged assumed.',
+61: 'Confirmed joining dates: Ipsheeta 11 April 2022, Manasa 10 March 2025, Harshitha 25 August 2025. These replace assumptions. Profile shows Since and annual total out of 39, subtracting approved leave only; pending reservations remain separate. Plans and leave details scroll independently beside the calendar; plans can expand.',
 62: 'This is the source for leave decisions and balances. Punch evidence remains the source for actual sign-in/out activity; login does not revoke approved leave.',
 63: 'Implementation contracts are stored in the repository:', 64: 'backend/src/calendar/leave-policy.js and leaves.js; additive database/migrate-leaves.js.',
 68: 'Employee row locking serializes competing balance checks. Revision checks reject duplicate or stale review decisions. Overlapping submissions fail instead of creating a second active booking. Refresh after a network error to inspect saved state.',

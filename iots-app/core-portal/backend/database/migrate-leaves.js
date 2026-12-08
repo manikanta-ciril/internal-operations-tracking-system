@@ -9,7 +9,7 @@ module.exports = async pool => {
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     INDEX leave_employee(employee_id), FOREIGN KEY(employee_id) REFERENCES employees(id)
   ) ENGINE=InnoDB`);
-  const dates = [['kanna','2025-04-07',false],['bhavani','2025-12-02',false],['deepthi','2026-10-22',false],['manikanta','2026-09-01',false],['manasa','2024-12-08',true],['ipsheeta','2024-12-08',true]];
+  const dates = [['kanna','2025-04-07',false],['bhavani','2025-12-02',false],['deepthi','2026-10-22',false],['manikanta','2026-09-01',false],['manasa','2025-03-10',false],['ipsheeta','2022-04-11',false],['harshitha','2025-08-25',false]];
   for (const [username, joined, assumed] of dates) {
     await pool.execute('INSERT IGNORE INTO employee_leave_profiles(employee_id,joined_date,assumed) SELECT id,?,? FROM employees WHERE username=?', [joined, assumed, username]);
   }

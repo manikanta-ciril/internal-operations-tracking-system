@@ -33,6 +33,7 @@ export default function AttendancePage() {
       <div className="attendance-calendar-view">
         <PlansCalendar
           toolbarActions={<RequestLeaveButton leaves={leaves} />}
+          belowPlans={<LeaveManagement leaves={leaves} />}
           date={date}
           onMonthChange={setVisibleMonth}
           eventsForDay={(key) => holidays.byDate.get(key) || []}
@@ -106,7 +107,6 @@ export default function AttendancePage() {
           <Empty>{selectedLeave ? `${selectedLeave.type} leave: ${selectedLeave.status}` : selected.label}. No punch evidence for this date.</Empty>
         )}
       </section>
-      <LeaveManagement leaves={leaves} />
     </>
   );
 }

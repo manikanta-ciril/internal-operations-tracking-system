@@ -26,10 +26,16 @@ export function useLeaves(date) {
     return leaveApi(year).then(result => { if (current === version.current) { setSnapshot(result); setError(''); } })
       .catch(failure => { if (current === version.current) setError(failure.message); });
   }, [year]);
-  useEffect(() => { setSnapshot(null); refresh(); const timer = setInterval(refresh, 30000); return () => { clearInterval(timer); version.current++; }; }, [refresh]);
+  useEffect(() => {
+    setSnapshot(null); refresh();
+    const timer = setInterval(refresh, 30000);
+    const updated = event => { if (event.detail !== version) refresh(); };
+    window.addEventListener('iots-leaves-updated', updated);
+    return () => { clearInterval(timer); version.current++; window.removeEventListener('iots-leaves-updated', updated); };
+  }, [refresh]);
   async function save(body) {
     setBusy(true); setError('');
-    try { await leaveApi(year, body); setDraft(null); await refresh(); }
+    try { await leaveApi(year, body); setDraft(null); await refresh(); window.dispatchEvent(new CustomEvent('iots-leaves-updated', { detail: version })); }
     catch (failure) { setError(failure.message); }
     finally { setBusy(false); }
   }
@@ -71,7 +77,7 @@ export default function LeaveManagement({ leaves }) {
   const requests = (snapshot?.requests || []).filter(record => (scope !== 'mine' || record.employeeId === snapshot.actor.id) && record.dates.some(day => day.startsWith(year)));
   const years = [...new Set([year, ...Array.from({ length: 4 }, (_, index) => String(new Date().getFullYear() - 1 + index)), ...(snapshot?.requests || []).flatMap(record => record.dates.map(day => day.slice(0, 4)))])].sort();
   const update = (name, value) => setDraft(current => ({ ...current, [name]: value }));
-  return <section className="leave-workspace" aria-label="Leave balances and requests">
+  return <section className="leave-workspace" aria-label="Leave balances and requests" tabIndex={0}>
     <header className="leave-heading"><div><h3>Leave balances and requests</h3><p>January–December. Monday–Saturday count as leave days; Sundays do not.</p></div><label>Leave year<select value={year} onChange={event => setYear(event.target.value)}>{years.map(value => <option key={value}>{value}</option>)}</select></label></header>
     {error && <p role="alert">{error} <button type="button" onClick={leaves.refresh}>Retry</button></p>}
     {!snapshot && !error && <p role="status">Loading leave balances…</p>}

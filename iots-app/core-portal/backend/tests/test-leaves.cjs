@@ -8,6 +8,9 @@ test('Six calendar months handles joining dates, month-end and leap years', () =
   assert.equal(policy.eligibleFrom('2025-12-02'), '2026-06-02');
   assert.equal(policy.eligibleFrom('2026-10-22'), '2027-04-22');
   assert.equal(policy.eligibleFrom('2026-09-01'), '2027-03-01');
+  assert.equal(policy.eligibleFrom('2022-04-11'), '2022-10-11');
+  assert.equal(policy.eligibleFrom('2025-03-10'), '2025-09-10');
+  assert.equal(policy.eligibleFrom('2025-08-25'), '2026-02-25');
   assert.equal(policy.eligibleFrom('2023-08-31'), '2024-02-29');
   assert.equal(policy.eligibleFrom('2024-08-31'), '2025-02-28');
 });

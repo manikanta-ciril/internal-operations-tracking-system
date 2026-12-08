@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, Clock3, MapPin, Plus, Pencil, Trash2, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, Clock3, MapPin, Plus, Pencil, Trash2, X, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 import Calendar from '../../shared/ui/Calendar';
 import { Button } from '../../shared/work-ui/button';
 import { categories, localTime, instant, shiftDate, dateTitle, timeTitle, viewRange, plansOn, movePlan } from './plan-model';
@@ -18,7 +18,8 @@ const blank = date => ({ id: crypto.randomUUID(), revision: 0, title: '', starts
   endsAt: `${date}T10:00`, location: '', description: '', category: 'Task plan', taskId: '' });
 
 export default function PlansCalendar({ employeeId, date, onDateChange, describeDay, eventsForDay,
-  renderDayDetails, onMonthChange, tasks = [], readOnly = false, onAttendance, footer, toolbarActions }) {
+  renderDayDetails, onMonthChange, tasks = [], readOnly = false, onAttendance, footer, toolbarActions, belowPlans }) {
+  const [expanded, setExpanded] = useState(false);
   const [month, setMonth] = useState(date.slice(0, 7));
   const [view, setView] = useState('Month');
   const [category, setCategory] = useState('All');
@@ -122,15 +123,16 @@ export default function PlansCalendar({ employeeId, date, onDateChange, describe
       <Calendar key={date.slice(0, 7)} value={date} onChange={selectDate} onMonthChange={changeMonth} describeDay={describeDay}
         eventsForDay={eventsForDay} renderDayDetails={renderDayDetails} />{footer}
       {canEdit && <p className="plans-hint">{view === 'Week' ? 'Select any date to open plans for that Monday–Sunday week.' : 'Drag a daily plan onto a date to reschedule, or use Edit.'}</p>}
-    </aside><section className="plans-day-pane" aria-label="Plans for selected date" aria-live="polite">
+    </aside><div className="plans-side-stack" data-has-details={Boolean(belowPlans)}><section className={`plans-day-pane${expanded ? ' plans-day-expanded' : ''}`} aria-label="Plans for selected date" aria-live="polite" tabIndex={belowPlans ? 0 : undefined}>
       <header><div><h3>{view === 'Agenda' ? `Plans in ${month}` : view === 'Week' ? 'Weekly plans' : dateTitle(date)}</h3>
         {view === 'Week' && <p className="plans-hint">From {dateTitle(from)} to {dateTitle(shiftDate(to, -1))}</p>}</div>
         {view === 'Week' && <div className="weekly-navigation"><Button variant="outline" aria-label="Previous week" onClick={() => selectDate(shiftDate(from, -7))}><ChevronLeft size={16} /></Button><Button variant="outline" aria-label="Next week" onClick={() => selectDate(to)}><ChevronRight size={16} /></Button></div>}
-        {onAttendance && <Button variant="outline" onClick={onAttendance}>Attendance &amp; daily report</Button>}</header>
+        {onAttendance && <Button variant="outline" onClick={onAttendance}>Attendance &amp; daily report</Button>}
+        {belowPlans && <Button variant="outline" aria-label={expanded ? 'Collapse plans' : 'Expand plans'} aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>{expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}{expanded ? 'Collapse' : 'Expand'}</Button>}</header>
       {!result && !error ? <p role="status">Loading plans…</p> : result && (
         displayed.length ? displayed.map(planRow) : <div className="plans-empty"><CalendarDays size={28} aria-hidden="true" /><h4>{view === 'Week' ? 'No plans added for this week' : view === 'Agenda' ? 'No plans or events added this month' : 'No plans or events added this day'}</h4>
           <p>{readOnly ? 'Plans will appear here when the employee adds them.' : view === 'Week' ? 'Add a set of plans for the entire week.' : 'Add a plan to organise your workday.'}</p></div>)}
-    </section></div>
+    </section>{belowPlans}</div></div>
     {draft && <dialog ref={dialog} className="plan-editor" aria-labelledby="plan-editor-title" onCancel={event => { if (busy) event.preventDefault(); else setDraft(null); }}>
       <form onSubmit={event => { event.preventDefault(); save(draft.period === 'week' ? { ...draft, action: 'save', startsAt: instant(`${draft.weekFrom}T00:00`), endsAt: instant(`${shiftDate(draft.weekTo, 1)}T00:00`) } : { ...draft, action: 'save', startsAt: instant(draft.startsAt), endsAt: instant(draft.endsAt) }); }}>
         <header><h3 id="plan-editor-title">{draft.period === 'week' ? draft.revision ? 'Edit weekly plans' : 'Add weekly plans' : draft.revision ? 'Edit plan' : 'Add plan'}</h3><Button type="button" variant="outline" aria-label="Close plan editor" disabled={busy} onClick={() => setDraft(null)}><X size={16} /></Button></header>
