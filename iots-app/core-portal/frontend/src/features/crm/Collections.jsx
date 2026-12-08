@@ -62,6 +62,13 @@ export default function Collections({leadId,membership=false,dbms=false,onSaved}
   const percentage=draft?.percentage ?? record.royaltyPercent ?? 7.5;
   const expectedDate=draft?.date || record.expectedDate || (record.expectedMonth?record.expectedMonth+"-01":null);
   const canCollect=permissions.manage||permissions.lead;
+  const availableCents=record.expectedCents===null?null:Math.max(0,record.expectedCents-approved-pending+(dialog?.receipt?.amountCents||0));
+  function explainInvalid(event){
+    const field=event.target;
+    if(field.name==="amount"&&field.validity.rangeOverflow)setError(`Amount exceeds the available balance of ${money(availableCents)}. Approved and pending updates already count against the expected amount.`);
+    else if(field.validity.valueMissing)setError("Complete all required fields before sending the collection update.");
+    else setError(field.validationMessage||"Check the collection details before sending.");
+  }
   const closeDialog=()=>{if(!busy)setDialog(null);};
   return <section className="crm-collections">
     <header className="crm-collections-heading"><div><h2>{dbms?"DBMS subscription payments":membership?"Membership & collections":"Royalty & collections"}</h2><p className="crm-muted">{dbms?"Subscription agreement and approved receipts / INR":membership?"Annual membership / INR":"CIRIL's share / INR"}</p></div>{draft&&<span className="crm-save-state">Unsaved changes</span>}</header>
@@ -83,8 +90,9 @@ export default function Collections({leadId,membership=false,dbms=false,onSaved}
       <label className="crm-form-wide">Reason for change<textarea name="reason" minLength={3} maxLength={2000} required defaultValue={draft?.reason||""}/></label>
       <div className="crm-dialog-actions crm-form-wide"><Button type="button" variant="outline" onClick={closeDialog}>Cancel</Button><Button>Apply changes</Button></div>
     </form></CollectionDialog>}
-    {(dialog==="receipt"||dialog?.kind==="forward")&&<CollectionDialog title={dialog?.kind==="forward"?"Verify collection":permissions.manage?"Record collection":"Raise collection update"} onClose={closeDialog}><p className="crm-muted">{permissions.manage?"Attach payment proof and verification notes. Send to Chairman for approval.":"Describe the member communication and payment update. Managers will verify and attach proof."}</p>{error&&<p role="alert">{error}</p>}<form className="crm-collection-form" onSubmit={submitReceipt}>
-      <label>Amount received (INR)<input readOnly={dialog?.kind==="forward"} defaultValue={dialog?.receipt ? dialog.receipt.amountCents/100 : ""} name="amount" type="number" min=".01" max={Math.max(0,(record.expectedCents||0)-approved-pending+(dialog?.receipt?.amountCents||0))/100} step=".01" required/></label>
+    {(dialog==="receipt"||dialog?.kind==="forward")&&<CollectionDialog title={dialog?.kind==="forward"?"Verify collection":permissions.manage?"Record collection":"Raise collection update"} onClose={closeDialog}><p className="crm-muted">{permissions.manage?"Attach payment proof and verification notes. Send to Chairman for approval.":"Describe the member communication and payment update. Managers will verify and attach proof."}</p>{error&&<p role="alert">{error}</p>}<form className="crm-collection-form" onSubmit={submitReceipt} onInvalid={explainInvalid}>
+      <p className="crm-muted crm-form-wide">{availableCents===null?"GM/SM must set the expected amount before this payment update can be submitted.":`Available to report: ${money(availableCents)}. Approved and pending updates are already deducted.`}</p>
+      <label>Amount received (INR)<input readOnly={dialog?.kind==="forward"} defaultValue={dialog?.receipt ? dialog.receipt.amountCents/100 : ""} name="amount" type="number" min=".01" max={(availableCents||0)/100} step=".01" required/></label>
       <label>Received date<input readOnly={dialog?.kind==="forward"} defaultValue={dialog?.receipt?.date||""} name="date" type="date" required max={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}/></label>
       {permissions.manage&&<label className="crm-form-wide">Payment reference<input name="reference" defaultValue={dialog?.receipt?.reference||""} minLength={3} maxLength={2000} required/></label>}
       {!permissions.manage&&<label className="crm-form-wide">Do you have payment proof?<select value={hasProof?"yes":"no"} onChange={event=>setHasProof(event.target.value==="yes")}><option value="no">No - managers will attach proof</option><option value="yes">Yes - attach proof</option></select></label>}
