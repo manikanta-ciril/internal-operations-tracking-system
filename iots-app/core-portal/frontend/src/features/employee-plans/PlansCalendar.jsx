@@ -18,7 +18,7 @@ const blank = date => ({ id: crypto.randomUUID(), revision: 0, title: '', starts
   endsAt: `${date}T10:00`, location: '', description: '', category: 'Task plan', taskId: '' });
 
 export default function PlansCalendar({ employeeId, date, onDateChange, describeDay, eventsForDay,
-  renderDayDetails, onMonthChange, tasks = [], readOnly = false, onAttendance, footer }) {
+  renderDayDetails, onMonthChange, tasks = [], readOnly = false, onAttendance, footer, toolbarActions }) {
   const [month, setMonth] = useState(date.slice(0, 7));
   const [view, setView] = useState('Month');
   const [category, setCategory] = useState('All');
@@ -112,7 +112,7 @@ export default function PlansCalendar({ employeeId, date, onDateChange, describe
   }
   return <section className="plans-workspace" aria-label="Activity calendar and plans">
     <header className="plans-toolbar"><div><h3>Activity calendar</h3><p>{readOnly ? 'Employee plans / View only' : 'Plan your work. GM/SM can view your schedule.'}</p></div>
-      {canEdit && <Button variant="outline" onClick={() => view === 'Week' ? editWeek() : setDraft(blank(date))}>{view === 'Week' && weeklySet ? <Pencil size={16} /> : <Plus size={16} />}{view === 'Week' ? weeklySet ? 'Edit weekly plans' : 'Add weekly plans' : 'Add plan'}</Button>}</header>
+      <div className="attendance-calendar-actions">{toolbarActions}{canEdit && <Button variant="outline" onClick={() => view === 'Week' ? editWeek() : setDraft(blank(date))}>{view === 'Week' && weeklySet ? <Pencil size={16} /> : <Plus size={16} />}{view === 'Week' ? weeklySet ? 'Edit weekly plans' : 'Add weekly plans' : 'Add plan'}</Button>}</div></header>
     <div className="plans-filters"><div role="group" aria-label="Calendar view">{['Day', 'Week', 'Month', 'Agenda'].map(name =>
       <button type="button" key={name} aria-pressed={view === name} onClick={() => { setView(name); if (name === 'Week') setCategory('All'); }}>{name}</button>)}</div>
       {view !== 'Week' && <label>Category<select aria-label="Category" value={category} onChange={event => setCategory(event.target.value)}><option>All</option>{categories.map(name => <option key={name}>{name}</option>)}</select></label>}</div>

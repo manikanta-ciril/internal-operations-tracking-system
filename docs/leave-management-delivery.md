@@ -1,0 +1,73 @@
+# Leave management delivery
+
+## Confirmed policy
+
+- Jan–Dec allowance: 12 casual, 12 sick and 15 paid days.
+- Full annual allowance after six calendar months of probation; no prorating.
+- Monday–Saturday count; Sundays do not. Informational holiday listings do not override CIRIL working-day rules.
+- Employees can request today or future working days after completing probation. Pending requests reserve allowance. Approved requests deduct it. Rejection or pending cancellation releases the reservation.
+- No balance carries into another year. A cross-year request uses each year's separate allowance.
+- Logging in or recording punches never cancels approved leave. Punch evidence remains independently available.
+
+## Joining dates
+
+| Employee | Joining date | Eligible from | Basis |
+|---|---|---|---|
+| Praneeth | 7 April 2025 | 7 October 2025 | Provided |
+| Bhavani | 2 December 2025 | 2 June 2026 | Provided |
+| Sai Deepthi | 22 October 2026 | 22 April 2027 | Provided |
+| Deva Manikanta | 1 September 2026 | 1 March 2027 | Provided |
+| Manasa | 8 December 2024 | 8 June 2025 | Assumed as requested |
+| Ipsheeta | 8 December 2024 | 8 June 2025 | Assumed as requested |
+
+Unknown joining dates remain unset. GM/SM or Chairman can record them under Attendance, Employee leave and approvals. Changes are logged; dates conflicting with active leave are rejected. The migration inserts supplied profiles without overwriting existing dates on subsequent startups.
+
+## Employee walkthrough
+
+1. Sign in through the existing authentication flow. Open Attendance.
+2. Select today's date or a future date. Choose Request leave, immediately before Add plan.
+3. Choose Casual, Sick or Paid, start/end dates and reason. Send leave request.
+4. Pending leave appears on the calendar with a dashed outline. The request shows reviewer status and dated history.
+5. Read balances below the calendar. Each type shows annual entitlement, approved days, pending days and remaining available days with the requested red-to-green meter.
+6. Cancel your own pending request if needed. Approved requests remain read-only for employees.
+
+## Review walkthrough
+
+1. GM/SM opens Attendance, then Employee leave and approvals.
+2. Review employee, dates, working-day count, reason, balance and history.
+3. Choose Approve leave for a direct final decision, Reject with a reason, or Request Chairman approval with a reason.
+4. Chairman opens the same Attendance view and approves or rejects only requests awaiting Chairman.
+5. The employee and GM/SM receive normal notification-pane entries. Leave events do not generate blocking assignment popups.
+6. When the only GM/SM requests personal leave, it goes to Chairman. Nobody can approve their own request.
+
+## Data and safeguards
+
+- `employee_leave_profiles`: employee ID, joining date, assumed flag and update timestamp.
+- `employee_leave_requests`: UUID, employee ID, revision, creation timestamp and payload with charged working dates and append-only decision history.
+- GET `/api/auth/workspace/leaves?year=2026`: own records; GM/SM and Chairman can view team records.
+- POST same path: request, cancel, approve, reject, escalate or management joining-date update.
+- Existing authenticated session and attendance-entry requirements stay intact. This feature does not introduce a separate leave-only sign-in bypass.
+- Employee row locking serializes balance checks and writes. Overlap, insufficient allowance, incomplete probation, self-review, stale revision and incorrect review stage are rejected.
+- Requests and notifications commit together in the existing transaction. No email sending or external payroll integration.
+
+## Verification and boundaries
+
+Focused policy/API tests and component browser tests cover probation boundaries, month-end/leap calculations, annual balances, Sunday exclusion, cross-year allocation, overlapping requests, stale revisions, access boundaries, GM/SM escalation, Chairman approval and responsive layout. Fixtures remain outside live workflow tables.
+
+Half-days, medical attachments, manager revocation of approved leave, payroll deductions and carry-forward rules are outside this change. The existing contribution heatmap remains office-evidence based; leave status appears in the detailed attendance calendar.
+
+## File trail
+
+- Backend: `database/migrate-leaves.js`, `src/calendar/leave-policy.js`, `src/calendar/leaves.js`, route registration and startup migration.
+- Frontend: `LeaveManagement.jsx`, `leaves.css`, `AttendancePage.jsx`, additive toolbar slot in `PlansCalendar.jsx`.
+- Tests: `test-leaves.cjs`, `test-leave-api.cjs`, `leaves.ui.mjs`.
+
+## Delivery verification, 8 December 2026
+
+- 58 backend tests passed across leave policy/API and existing inbox, operations and agreement regressions.
+- Headless Edge component test passed: request-before-plan order, request, pending calendar marker, GM/SM escalation, Chairman approval and mobile overflow checks.
+- Frontend production build passed. Existing large-bundle advisory remains.
+- Hallmark source scan: zero failures, reflex findings or warnings. Its render tier lacked puppeteer-core; Playwright supplied desktop/mobile captures instead. Independent finish review: ship.
+- Additive migration applied; API restarted and readiness returned true. Live leave-request count remained zero.
+- System Design template cloned and schema-validated; Desktop DOCX/PDF rendered and checked, six pages, no unfilled placeholders. Reference SHA-256 unchanged.
+- Real employee/GM/Chairman account acceptance and payroll integration were not exercised.
