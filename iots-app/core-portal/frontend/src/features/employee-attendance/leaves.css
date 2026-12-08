@@ -1,4 +1,4 @@
-﻿/* Hallmark: app screen; CIRIL existing tokens; leave ledger and accessible balances. */
+/* Hallmark: app screen; CIRIL existing tokens; leave ledger and accessible balances. */
 /* Critique: preserve calendar density; gradient requested for remaining leave only. */
 :root { --leave-low: #a44747; --leave-high: #396650; --leave-mid: #c09860; --leave-dark-low:#e49999; --leave-dark-high:#8bc3a3; }
 .dark { --leave-low:var(--leave-dark-low); --leave-high:var(--leave-dark-high); }
@@ -33,4 +33,3 @@
 .employee-workspace .attendance-calendar-view .ui-calendar .calendar-day.leave-pending { color:var(--gold-ink); border:2px dashed var(--gold); }
 @media(max-width:640px) { .leave-balances { grid-template-columns:1fr; gap:16px; } .leave-heading { flex-wrap:wrap; } .attendance-calendar-actions { flex-wrap:wrap; } .leave-record>header { flex-direction:column; } .leave-date-fields { grid-template-columns:1fr; } }
 @media(prefers-reduced-motion:reduce) { .leave-workspace *, .leave-form * { animation:none; transition:none; } }
-
