@@ -11,7 +11,7 @@ for(const [module,definition] of Object.entries(definitions))for(const type of O
   if(policy.actions(record,lead).includes('submit')){
    policy.apply(record,command('submit'),lead);
    assert.throws(()=>policy.apply(record,command('approve'),lead),{status:403});
-   policy.apply(record,command('approve'),manager);
+   policy.apply(record,command('approve'),manager);policy.apply(record,command('chairApprove'),chairman);
   }
   const next=policy.nextStages(record)[0];assert(next,`No progression from ${record.stage}`);
   policy.apply(record,command('advance',{nextStage:next}),lead);
@@ -26,7 +26,7 @@ test('review returns, Chairman decisions, assignment, holds and document changes
  policy.apply(record,command('chairReturn'),chairman);assert.equal(record.review,'GM/SM');policy.apply(record,command('return'),manager);
  policy.apply(record,command('assign'),manager,{owner:designer});assert(policy.canRead(record,designer));assert(policy.canWork(record,designer));
  policy.apply(record,command('hold'),manager);assert(!policy.actions(record,designer).includes('advance'));policy.apply(record,command('resume'),manager);
- policy.apply(record,command('submit'),designer);policy.apply(record,command('approve'),manager);
+ policy.apply(record,command('submit'),designer);policy.apply(record,command('approve'),manager);policy.apply(record,command('chairApprove'),chairman);
  policy.apply(record,command('upload'),designer,{document:{id:randomUUID(),category:'Deliverable',name:'updated.pdf'}});assert(!record.approvedStages.Review);
  assert(!policy.canRead(record,{id:9}));
 });
@@ -66,7 +66,7 @@ test('market consolidation refuses missing member submissions and enquiry verifi
 
  test('critical replacement after review returns to the review gate',()=>{
  const record=fixture('conferences','deliverable');record.stage='Review';
- policy.apply(record,command('submit'),lead);policy.apply(record,command('approve'),manager);
+ policy.apply(record,command('submit'),lead);policy.apply(record,command('approve'),manager);policy.apply(record,command('chairApprove'),chairman);
  policy.apply(record,command('advance',{nextStage:'Approved'}),lead);
  policy.apply(record,command('upload'),lead,{document:{id:randomUUID(),category:'Deliverable',name:'replacement.pdf'}});
  assert.equal(record.stage,'Review');assert(!record.approvedStages.Review);

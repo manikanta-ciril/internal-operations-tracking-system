@@ -60,16 +60,14 @@ function apply(record,body,user,employee,document) {
     const signing=record.status==='Signed copy under review';
     const document=[...record.documents].reverse().find(item=>item.kind===(signing?'Signed copy':'Draft'));
     requireThat(document,'Upload the document version being approved.');
-    if(signing){record.finalDocumentId=document.id;record.completedAt=new Date().toISOString();}
-    else record.approvedDraftId=document.id;
-    record.status=signing?'Fully signed':'Ready to send';
+    record.managerApproval={at:new Date().toISOString(),by:user.id,documentId:document.id,signing,reviewStatus:record.status};record.resumeStatus=record.status;record.status='Chairman decision';
   }
   if(action==='designateFinal'){
     requireThat(record.documents.some(doc=>doc.id===body.documentId&&doc.kind==='Signed copy'),'Select a signed-copy version.');record.finalDocumentId=body.documentId;
   }
   if(action==='acknowledge'){record.acknowledgedDate=date(body.acknowledgedDate);requireThat(record.acknowledgedDate<=businessToday(),'Acknowledgement cannot be in the future.');}
   if(action==='followup'){record.lastFollowupDate=date(body.contactDate||businessToday());requireThat(record.lastFollowupDate<=businessToday(),'Contact date cannot be in the future.');}
-  if(action==='return'){record.correctionKind=(record.status==='Signed copy under review'||record.status==='Legal review'&&record.resumeStatus==='Signed copy under review')?'Signed copy':'Draft';record.returnedDocumentVersion=record.documents.length;record.status='Returned for correction';}
+  if(action==='return'){delete record.managerApproval;record.correctionKind=(record.status==='Signed copy under review'||record.status==='Legal review'&&record.resumeStatus==='Signed copy under review')?'Signed copy':'Draft';record.returnedDocumentVersion=record.documents.length;record.status='Returned for correction';}
   if(action==='sent') {
     requireThat(typeof body.contact==='string'&&body.contact.trim().length>=3&&body.contact.length<=300,'Record the member contact or email.');
     record.sentDate=date(body.sentDate);record.sentTo=body.contact.trim();record.status='Awaiting signature';
@@ -78,8 +76,12 @@ function apply(record,body,user,employee,document) {
   if(['legal','escalate'].includes(action)) {record.resumeStatus=record.status;record.status={legal:'Legal review',escalate:'Chairman decision',hold:'On hold'}[action];}
   if(action==='hold'){record.holdStatus=record.status;record.status='On hold';}
   if(action==='resume')record.status=record.holdStatus||'Internal review';
-  if(action==='legalComplete'||action==='chairmanApprove')record.status=record.resumeStatus||'Internal review';
-  if(action==='chairmanReturn')record.status=record.resumeStatus==='Signed copy under review'?'Signed copy under review':'Internal review';
+  if(action==='legalComplete')record.status=record.resumeStatus||'Internal review';
+  if(action==='chairmanApprove'){
+    if(record.managerApproval){const approval=record.managerApproval;requireThat(approval.reviewStatus===record.resumeStatus,'GM/SM must approve this review stage before final approval.');requireThat(record.documents.some(doc=>doc.id===approval.documentId),'The GM/SM-approved document is unavailable.');if(approval.signing){record.finalDocumentId=approval.documentId;record.completedAt=new Date().toISOString();}else record.approvedDraftId=approval.documentId;record.status=approval.signing?'Fully signed':'Ready to send';record.lastManagerApproval=approval;delete record.managerApproval;}
+    else record.status=record.resumeStatus||'Internal review';
+  }
+  if(action==='chairmanReturn'){delete record.managerApproval;record.status=record.resumeStatus==='Signed copy under review'?'Signed copy under review':'Internal review';}
   if(action==='reject')record.status='Rejected';
   if(action==='archive')record.status='Archived';
   record.history.push({id:body.eventId,action,title:eventTitles[action],actor:user.id,name:user.name,at:new Date().toISOString(),note:body.note.trim(),status:record.status,assignedTo:record.assignedTo,dueDate:record.dueDate});

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const browser=await chromium.launch({channel:'msedge',headless:true}),page=await browser.newPage({viewport:{width:1440,height:1000}});
 const ack=new Set(),errors=[];let fail=true;
 page.on('pageerror',error=>errors.push(error.message));
-const alerts=[{id:'a'.repeat(64),title:'New work assigned',recordTitle:'Sample membership',message:'Contact the member before the due date.',actorName:'GM/SM',at:'2026-12-07T09:00:00Z',path:'/crm/member-offices/123/2026'},{id:'b'.repeat(64),title:'Chairman decision recorded',recordTitle:'Lead 42',message:'Collection approved.',actorName:'Chairman',at:'2026-12-07T10:00:00Z',path:'/crm/leads/42'}];
+const alerts=[{id:'a'.repeat(64),popupReason:'assignment',title:'New work assigned',recordTitle:'Sample membership',message:'Contact the member before the due date.',actorName:'GM/SM',at:'2026-12-07T09:00:00Z',path:'/crm/member-offices/123/2026'},{id:'b'.repeat(64),popupReason:'chairman-approval',title:'Chairman decision recorded',recordTitle:'Lead 42',message:'Collection approved.',actorName:'Chairman',at:'2026-12-07T10:00:00Z',path:'/crm/leads/42'}];
 await page.route('**/api/auth/workspace/work-inbox**',route=>{
  if(route.request().method()==='POST'){
   if(fail){fail=false;return route.fulfill({status:503,json:{message:'Please retry acknowledgement.'}});}

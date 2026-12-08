@@ -55,3 +55,11 @@ Use the delivery Git commit as the code checkpoint. Back up the database and loc
 - Hallmark source scan: 0 failures/reflex findings. Three warnings: two intentional incumbent container recipes and a false-positive date label (`CIRIL received on`) backed by the real save API. Render-tier tool lacks puppeteer-core; Playwright fixtures provided inspected desktop/mobile captures instead.
 - Desktop Word/PDF/Markdown guide updated from the unchanged System Design reference; rendered PDF has 16 pages and no unfilled template placeholders.
 - Final combined backend regression batch: **83 tests passed**, 0 failures. No production account sign-off is implied by fixture tests.
+## Approval handoff and notification channels — 8 December 2026
+
+- Standard Lead / Operations review now follows LM submission, GM/SM approval, then Chairman final approval. Final approval completes that review directly; returned work goes to GM/SM. Existing payment proof preview and typed Chairman confirmation remain mandatory.
+- Mandatory popups are limited to the current assignment and, as explicitly clarified, final Chairman approval for the relevant Lead Manager. Other progress, review and correction updates appear in notifications without interrupting the screen. GM/SM receives the final decision in the notification pane.
+- Source notifications have direct links and independent per-employee read markers. Reading a notification never acknowledges a required popup. Unread items are prioritized so older unread work remains reachable.
+- Approval popup recipients come from retained assignment/receipt submitter metadata. Only the latest current assignment can generate an assignment popup. Consumed agreement approvals are cleared and validated against their review stage.
+- Verification: 87 backend tests and 2 notification-feed tests passed. Browser checks passed for assignment/approval acknowledgement, operations three-role review and agreement draft/signed final approval. Production frontend build passed. No live sample records inserted; no reset repeated.
+- Updated desktop System Design guide and rendered PDF retain the original reference template and document the two popup cases.

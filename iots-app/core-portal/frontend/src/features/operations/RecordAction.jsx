@@ -4,7 +4,7 @@ import CollectionDialog from '../crm/CollectionDialog';
 import AgreementDocumentUpload from '../crm/AgreementDocumentUpload';
 import {today} from './api';
 
-export const actionLabels={resolveFollowup:'Complete follow-up',generateReport:'Generate quarterly report',edit:'Edit details',upload:'Add document',communicate:'Log communication',submit:'Send to GM/SM',approve:'Approve this stage',return:'Return for correction',escalate:'Send to Chairman',chairApprove:'Approve and return to GM/SM',chairReturn:'Return to GM/SM',advance:'Complete stage',assign:'Assign / reassign',exception:'Record exception',resolveException:'Resume normal workflow',hold:'Put on hold',resume:'Resume work',reopen:'Reopen record',route:'Reroute enquiry'};
+export const actionLabels={resolveFollowup:'Complete follow-up',generateReport:'Generate quarterly report',edit:'Edit details',upload:'Add document',communicate:'Log communication',submit:'Send to GM/SM',approve:'Approve and send to Chairman',return:'Return for correction',escalate:'Send to Chairman',chairApprove:'Approve final decision',chairReturn:'Return to GM/SM',advance:'Complete stage',assign:'Assign / reassign',exception:'Record exception',resolveException:'Resume normal workflow',hold:'Put on hold',resume:'Resume work',reopen:'Reopen record',route:'Reroute enquiry'};
 export default function RecordAction({action,record,resources,onSave,onClose,busy,error}){
  const [next,setNext]=useState(false),def=resources.modules[record.module].types[record.type];
  async function save(event){event.preventDefault();const form=new FormData(event.currentTarget),body=Object.fromEntries(form);body.acknowledged=form.get('acknowledged')==='on';await onSave(body,form.get('document'));}
@@ -27,8 +27,8 @@ export default function RecordAction({action,record,resources,onSave,onClose,bus
    <label className="crm-form-wide ops-checkbox"><input type="checkbox" checked={next} onChange={event=>setNext(event.target.checked)}/>Schedule next follow-up</label>
    {next&&<><label className="crm-form-wide">Next action<input name="nextAction" aria-label="Next action" required maxLength={500}/></label><label className="crm-form-wide">Follow-up due<input name="dueDate" aria-label="Follow-up due" type="date" required defaultValue={record.dueDate}/></label></>}
   </>}
-  {action==='approve'&&<p className="crm-form-wide crm-muted">Confirm the current fields, checklist and document versions. Approval applies to this stage only.</p>}
-  {['chairApprove','chairReturn'].includes(action)&&<p className="crm-form-wide crm-muted">The decision stays on this record. GM/SM receives it and coordinates the next employee action.</p>}
+  {action==='approve'&&<p className="crm-form-wide crm-muted">Confirm the current fields, checklist and document versions. GM/SM approval sends this stage to the Chairman for final review.</p>}
+  {['chairApprove','chairReturn'].includes(action)&&<p className="crm-form-wide crm-muted">Approval completes this review. GM/SM receives a notification; the Lead Manager receives a notification and an acknowledgement popup. Returned work goes to GM/SM.</p>}
   <label className="crm-form-wide">{action==='communicate'?'Discussion notes':'Update / decision notes'}<textarea name="note" aria-label="Update notes" required minLength={2} maxLength={2000}/></label>
   {error&&<p role="alert" className="crm-form-wide ops-error">{error}</p>}
   <footer className="crm-dialog-actions crm-form-wide"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button><Button disabled={busy}>{busy?'Saving…':'Save update'}</Button></footer>

@@ -1,3 +1,4 @@
+import {WorkspaceLink} from "../../shared/workspace/navigation";
 import Spinner from "../../shared/feedback/Spinner";
 import { useEmployeeWorkspace } from "../employee-workspace/context";
 import PageHeader from "../../shared/workspace/PageHeader";
@@ -29,6 +30,7 @@ export function NotificationList({ compact = false }) {
               })}{" "}
               IST
             </time>
+            {item.path&&<WorkspaceLink to={item.path}>Open source record</WorkspaceLink>}
             {!item.readAt && !compact && (
               <button
                 className="text-link"

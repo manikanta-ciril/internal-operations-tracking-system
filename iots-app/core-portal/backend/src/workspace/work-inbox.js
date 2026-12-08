@@ -7,12 +7,16 @@ const key=value=>createHash("sha256").update(value).digest("hex");
 const closed=status=>["Completed","Cancelled"].includes(status);
 const day=at=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(at));
 const labels={assign:"New work assigned",reassign:"Work reassigned",update:"Member contact updated",complete:"Follow-up completed",cancel:"Work cancelled",raise:"Payment update submitted to GM/SM",receipt:"Verified payment sent to Chairman",forward:"GM/SM verification recorded",review:"Chairman decision recorded",return:"Payment returned for correction",resubmit:"Corrected payment resubmitted",expectation:"Annual membership fee updated",submit:"Work submitted for review",changes:"Work returned for correction",approve:"Work approved",note:"Work progress updated"};
-function buildEvents({source,title,path,events,actor,audience=true}){
+function buildEvents({source,title,path,events,actor,audience=true,assignedTo}){
+ const latestAssignment=(events||[]).filter(event=>['assign','reassign'].includes(event.action)||event.action==='create'&&source.startsWith('operation:')).at(-1);
  return (events||[]).flatMap((event,index)=>{
   const employee=event.actor??event.actorId;
   if(!audience||!event.at)return [];
   const eventKey=key(`${source}:${event.id||index}:${event.at}:${employee}:${event.action}`);
-  return [{id:eventKey,title:event.title||labels[event.action]||"Work updated",recordTitle:title,path,at:event.at,actor:employee,actorName:event.name||event.actorName||event.by||"Work coordinator",message:[event.note||event.reason||event.detail||'Open the record to review the latest update.',event.recordDetails?event.recordDetails.office+' / '+Object.entries(event.recordDetails.values).filter(([,value])=>typeof value==='string'&&value).map(([field,value])=>`${field}: ${value}`).join(' / '):'',event.collection?.amountCents?new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(event.collection.amountCents/100):''].filter(Boolean).join(' ? '),own:same(employee,actor.id)}];
+  const target=event.assignedTo??event.ownerId??event.changes?.find?.(change=>change.field==='ownerId')?.after??assignedTo;
+  const assignment=event===latestAssignment&&(['assign','reassign'].includes(event.action)||event.action==='create'&&source.startsWith('operation:'))&&same(target,actor.id)&&(assignedTo===undefined||same(assignedTo,actor.id));
+  const approved=actor.lead&&event.approvalFor&&same(event.approvalFor,actor.id)&&(event.action==='chairApprove'||event.action==='chairmanApprove'&&event.finalApproval!==false||event.action==='review'&&event.collection?.status==='Approved');
+  return [{id:eventKey,source,action:event.action,popupReason:assignment?'assignment':approved?'chairman-approval':null,title:event.title||labels[event.action]||"Work updated",recordTitle:title,path,at:event.at,actor:employee,actorName:event.name||event.actorName||event.by||"Work coordinator",message:[event.note||event.reason||event.detail||'Open the record to review the latest update.',event.recordDetails?event.recordDetails.office+' / '+Object.entries(event.recordDetails.values).filter(([,value])=>typeof value==='string'&&value).map(([field,value])=>`${field}: ${value}`).join(' / '):'',event.collection?.amountCents?new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(event.collection.amountCents/100):''].filter(Boolean).join(' ? '),own:same(employee,actor.id)}];
  });
 }
 async function actorFor(pool,id){
@@ -31,7 +35,7 @@ async function readInbox(pool,actor){
   const mine=record.review==='GM/SM'?actor.manage:record.review==='Chairman'?actor.chairman:record.hold?actor.manage:same(record.ownerId,actor.id);
   const directoryRecord=['vendor','clientProfile'].includes(record.type);
   if(!operationsPolicy.isClosed(record)&&(!directoryRecord||record.followup)&&(mine||same(record.ownerId,actor.id)))items.push({id:`operation:${row.id}`,kind:'Operational work',title,path,status:record.returnReason?'Changes requested':record.review&&!mine?'In review':'Open',dueDate:record.dueDate,assignedAt:record.createdAt,nextAction:record.followup?.nextAction||(record.review?`Review ${record.stage}`:`Progress ${record.stage}`),instructions:record.returnReason||record.events.at(-1)?.note,owner:mine?'You':operationsPolicy.currentOwner(record)});
-  events.push(...buildEvents({source:`operation:${row.id}`,title,path,events:record.events,actor}));
+  events.push(...buildEvents({source:`operation:${row.id}`,title,path,events:record.events.map(event=>({...event,approvalFor:event.ownerId})),actor,assignedTo:operationsPolicy.isClosed(record)?null:record.ownerId}));
  }
  if(actor.lead||actor.manage||actor.chairman){
   const [offices]=await pool.execute('SELECT id,name,contacts FROM member_offices WHERE active=TRUE');
@@ -45,7 +49,7 @@ async function readInbox(pool,actor){
    const source=operationRows.find(item=>item.id===row.lead_id);if(!source)continue;
    const subscription=parse(source.payload);if(!operationsPolicy.canRead(subscription,actor))continue;
    const ledger=parse(row.payload),path=`/crm/dbms-subscriptions/${row.lead_id}`,title=`${subscription.officeName} / DBMS subscription`;
-   events.push(...buildEvents({source:`dbms:${row.lead_id}`,title,path,events:ledger.audit,actor}));
+   events.push(...buildEvents({source:`dbms:${row.lead_id}`,title,path,events:ledger.audit.map(event=>({...event,approvalFor:ledger.receipts.find(receipt=>receipt.id===event.receiptId)?.submittedBy})),actor}));
    for(const receipt of ledger.receipts||[]){
     const returned=receipt.status==='Changes requested'&&receipt.returnTo==='Lead Manager';
     const mine=actor.chairman?receipt.status==='Pending':actor.manage?receipt.status==='Manager review'||receipt.status==='Changes requested'&&!returned:returned&&same(receipt.submittedBy,actor.id);
@@ -58,7 +62,7 @@ async function readInbox(pool,actor){
  for(const row of tasks){
   const task=parse(row.payload),path=`/${same(task.ownerId,actor.id)?"tasks":"team-work"}/${encodeURIComponent(task.id)}`;
   if(!closed(task.status)&&(same(task.ownerId,actor.id)||task.contributorIds?.some(id=>same(id,actor.id))))items.push({id:`task:${task.id}`,kind:"Task",title:task.title,path,status:task.status,dueDate:task.due||null,nextAction:"Open task and record progress",owner:"You"});
-  events.push(...buildEvents({source:`task:${task.id}`,title:task.title,path,events:task.events,actor}));
+  events.push(...buildEvents({source:`task:${task.id}`,title:task.title,path,events:task.events,actor,assignedTo:closed(task.status)?null:task.ownerId}));
  }
  if(actor.lead||actor.manage||actor.chairman){
   const [agreements]=await pool.execute('SELECT id,payload FROM membership_agreements');
@@ -71,7 +75,7 @@ async function readInbox(pool,actor){
    const mine=owner==='Chairman'?actor.chairman:owner==='GM/SM'?actor.manage:same(record.assignedTo,actor.id)&&!agreementPolicy.final.has(record.status);
    const assigned=same(record.assignedTo,actor.id)&&!agreementPolicy.final.has(record.status);
    if(mine||assigned)items.push({id:`agreement:${row.id}`,kind:mine&&!assigned?'Agreement review':'Membership agreement',title,path,status:!mine?'In review':record.status==='Returned for correction'?'Changes requested':record.status,dueDate:record.dueDate,assignedAt:record.history[0]?.at,nextAction:!mine?`Await ${owner}: ${record.status}`:record.status==='Returned for correction'?'Correct the agreement document':`Progress agreement: ${record.status}`,instructions:record.history.at(-1)?.note,owner:mine?'You':owner});
-   events.push(...buildEvents({source:`agreement:${row.id}`,title,path,events:record.history,actor}));
+   events.push(...buildEvents({source:`agreement:${row.id}`,title,path,events:record.history.map(event=>({...event,approvalFor:event.assignedTo,finalApproval:['Ready to send','Fully signed'].includes(event.status)})),actor,assignedTo:agreementPolicy.final.has(record.status)?null:record.assignedTo}));
   }
   const [memberships]=await pool.execute("SELECT f.cycle_id,f.payload,o.name FROM membership_followups f JOIN member_offices o ON o.id=SUBSTRING_INDEX(f.cycle_id,'-',1)");
   const visibleCycles=new Set(),officeNames=new Map();
@@ -81,7 +85,7 @@ async function readInbox(pool,actor){
    visibleCycles.add(row.cycle_id);officeNames.set(row.cycle_id,row.name);
    const [office,year]=row.cycle_id.split("-"),path=`/crm/member-offices/${office}/${year}`;
    if(assigned)items.push({id:`membership:${row.cycle_id}`,kind:"Membership follow-up",title:`${row.name} / ${year}`,path,status:followup.status,dueDate:followup.dueDate,assignedAt:[...(followup.history||[])].reverse().find(event=>event.action==="assign")?.at||null,nextAction:followup.type||"Contact member office",instructions:followup.requestNote,owner:"You"});
-   events.push(...buildEvents({source:`membership:${row.cycle_id}`,title:`${row.name} / ${year}`,path,events:followup.history,actor}));
+   events.push(...buildEvents({source:`membership:${row.cycle_id}`,title:`${row.name} / ${year}`,path,events:followup.history,actor,assignedTo:closed(followup.status)?null:followup.assignedTo}));
   }
   let leadIds=new Set();
   if(actor.lead&&!actor.manage&&!actor.chairman){
@@ -96,7 +100,7 @@ async function readInbox(pool,actor){
    const [grants]=await pool.execute("SELECT id,scope_type,scope_value,reason,created_at,granted_by FROM crm_lead_grants WHERE employee_id=? AND revoked_at IS NULL AND scope_type IN ('lead','month-v2')",[actor.id]);
    for(const grant of grants){
     const direct=grant.scope_type==="lead",path=direct?`/crm/leads/${grant.scope_value}`:"/crm";
-    events.push(...buildEvents({source:`grant:${grant.id}`,title:direct?`Lead ${grant.scope_value}`:`CRM leads for ${grant.scope_value}`,path,events:[{id:grant.id,action:"assign",actor:grant.granted_by,name:"GM/SM",at:new Date(grant.created_at).toISOString(),note:grant.reason}],actor}));
+    events.push(...buildEvents({source:`grant:${grant.id}`,title:direct?`Lead ${grant.scope_value}`:`CRM leads for ${grant.scope_value}`,path,events:[{id:grant.id,action:"assign",actor:grant.granted_by,name:"GM/SM",at:new Date(grant.created_at).toISOString(),note:grant.reason}],actor,assignedTo:actor.id}));
    }
   }
   const [communications]=await pool.execute('SELECT lead_id,payload FROM crm_lead_followups');
@@ -125,7 +129,7 @@ async function readInbox(pool,actor){
     }
     const record=parse(row.payload),path=membership?`/crm/member-offices/${row.lead_id.replace("-","/")}`:`/crm/leads/${row.lead_id}`;
     const title=membership?`${officeNames.get(row.lead_id)||"Member office"} / ${row.lead_id.split("-")[1]}`:`Lead ${row.lead_id}`;
-    events.push(...buildEvents({source:`${table}:${row.lead_id}`,title,path,events:record.audit,actor}));
+    events.push(...buildEvents({source:`${table}:${row.lead_id}`,title,path,events:record.audit.map(event=>({...event,approvalFor:record.receipts.find(receipt=>receipt.id===event.receiptId)?.submittedBy})),actor}));
     for(const receipt of record.receipts||[]){
      const returnedToLead=receipt.status==="Changes requested"&&receipt.returnTo==="Lead Manager";
      const needsActor=actor.chairman?receipt.status==="Pending":actor.manage?["Manager review","Changes requested"].includes(receipt.status)&&!returnedToLead:returnedToLead&&same(receipt.submittedBy,actor.id);
@@ -134,12 +138,18 @@ async function readInbox(pool,actor){
    }
   }
  }
- const [acknowledged]=await pool.execute("SELECT event_key FROM work_acknowledgements WHERE employee_id=?",[actor.id]);
- const seen=new Set(acknowledged.map(row=>row.event_key));
+ const [acknowledged]=await pool.execute("SELECT event_key,acknowledged_at FROM work_acknowledgements WHERE employee_id=?",[actor.id]);
+ const seen=new Set(acknowledged.map(row=>row.event_key)),readDates=new Map(acknowledged.map(row=>[row.event_key,row.acknowledged_at]));
  const uniqueEvents=[...new Map(events.map(event=>[event.id,event])).values()];
- return {items:[...new Map(items.map(item=>[item.id,item])).values()],alerts:uniqueEvents.filter(event=>!event.own&&!seen.has(event.id)).sort((a,b)=>new Date(a.at)-new Date(b.at)),activity:uniqueEvents.filter(event=>event.own)};
+ return {items:[...new Map(items.map(item=>[item.id,item])).values()],notifications:uniqueEvents.filter(event=>!event.own&&!(event.source.startsWith('crm_collections:')&&['raise','receipt','forward','review'].includes(event.action))&&!event.source.startsWith('task:')).map(event=>({id:`work:${event.id}`,title:event.title,message:event.recordTitle+': '+event.message,path:event.path,createdAt:event.at,readAt:seen.has(key(`notification:${event.id}`))?readDates.get(key(`notification:${event.id}`))||event.at:null})),alerts:uniqueEvents.filter(event=>!event.own&&event.popupReason&&!seen.has(event.id)).sort((a,b)=>new Date(a.at)-new Date(b.at)),activity:uniqueEvents.filter(event=>event.own)};
 }
 module.exports=function register(router,{pool}){
+ router.post('/api/auth/workspace/work-inbox/notifications/read',async(req,res)=>{
+  try{const ids=req.body?.ids;requireThat(Array.isArray(ids)&&ids.length<=100&&ids.every(id=>typeof id==='string'&&/^[a-f0-9]{64}$/.test(id)),'Choose valid work notifications.',400);
+   for(const id of new Set(ids))await pool.execute('INSERT IGNORE INTO work_acknowledgements(employee_id,event_key) VALUES (?,?)',[req.session.employee_id,key(`notification:${id}`)]);
+   res.json({saved:true});
+  }catch(error){res.status(error.status||503).json({message:error.status?error.message:'Notification could not be marked read. Retry.'});}
+ });
  router.get("/api/auth/workspace/work-inbox",async(req,res)=>{
   try{
    const viewer=await actorFor(pool,req.session.employee_id),target=req.query.employeeId?Number(req.query.employeeId):viewer.id;

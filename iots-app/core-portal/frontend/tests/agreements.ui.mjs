@@ -57,12 +57,12 @@ try{
  await action('Submit for internal review');assert.equal(record.status,'Internal review');
  await action('Add document',async()=>{await page.getByLabel('Document title').fill('Member correspondence');await upload();});assert.equal(record.status,'Internal review');assert.equal(record.documents.at(-1).kind,'Supporting document');
  user={id:2,name:'GM/SM',manage:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Escalate to Chairman',()=>page.getByLabel('Next action due').fill('2026-12-12'));
- user={id:1,name:'Chairman',chairman:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Record approval');assert.equal(record.status,'Internal review');
- user={id:2,name:'GM/SM',manage:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Approve review');
+ user={id:1,name:'Chairman',chairman:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Approve final decision');assert.equal(record.status,'Internal review');
+ user={id:2,name:'GM/SM',manage:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Approve and send to Chairman');user={id:1,name:'Chairman',chairman:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Approve final decision');
  user={id:3,name:'Lead & Operations Manager',lead:true};await mount(`/crm/membership-agreements/${record.id}`);
  await action('Record sent to member',async()=>{await page.getByLabel('Member contact or email').fill('Member office contact');await page.getByLabel('Sent date',{exact:true}).fill('2026-12-07');await page.getByLabel('Next action due').fill('2026-12-15');});
  await action('Upload signed copy',upload);
- user={id:2,name:'GM/SM',manage:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Approve review');assert.equal(record.status,'Fully signed');
+ user={id:2,name:'GM/SM',manage:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Approve and send to Chairman');user={id:1,name:'Chairman',chairman:true};await mount(`/crm/membership-agreements/${record.id}`);await action('Approve final decision');assert.equal(record.status,'Fully signed');
  fs.mkdirSync('test-results/agreements',{recursive:true});await page.screenshot({path:'test-results/agreements/detail-desktop.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'test-results/agreements/detail-mobile.png',fullPage:true});
  await page.getByRole('button',{name:'All agreements'}).click();await page.getByRole('button',{name:'Open agreement'}).waitFor();assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

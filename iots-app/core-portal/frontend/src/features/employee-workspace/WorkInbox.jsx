@@ -17,7 +17,7 @@ function Acknowledgement({alert,count,onAcknowledge}){
   <BellRing size={24} aria-hidden="true"/><h2 id="work-alert-title">{alert.title}</h2>
   <p><strong>{alert.recordTitle}</strong></p><p id="work-alert-description">{alert.message}</p>
   <p className="work-inbox-muted">{alert.actorName} / {new Date(alert.at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})} IST</p>
-  <p className="work-inbox-muted">Please acknowledge this update. OK records that you have seen it; it does not approve or complete work. {count>1?`${count} updates waiting.`:""}</p>
+  <p className="work-inbox-muted">{alert.popupReason==='chairman-approval'?'Please acknowledge the Chairman approval.':'Please acknowledge this assignment.'} OK records that you have seen it; it does not approve or complete work. {count>1?`${count} updates waiting.`:""}</p>
   {error&&<p role="alert">{error}</p>}
   <footer><Button variant="outline" disabled={busy} onClick={()=>acknowledge(true)}>OK and open record</Button><Button autoFocus disabled={busy} onClick={()=>acknowledge(false)}>{busy?"Saving…":"OK"}</Button></footer>
  </dialog>;

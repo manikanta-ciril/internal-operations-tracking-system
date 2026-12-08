@@ -37,9 +37,8 @@ try{
  const deliverable=[...app.state.records.values()].find(row=>row.payload.type==='deliverable');const path='/operations/conferences/'+deliverable.id;
  employeeId=2;await mount(path);await action('Return for correction');assert(deliverable.payload.returnReason);
  employeeId=3;await mount(path);await attach();await action('Send to GM/SM');
- employeeId=2;await mount(path);await action('Send to Chairman');
- employeeId=1;await mount(path);await action('Approve and return to GM/SM');assert.equal(deliverable.payload.review,'GM/SM');
- employeeId=2;await mount(path);await action('Approve this stage');
+ employeeId=2;await mount(path);await action('Approve and send to Chairman');
+ employeeId=1;await mount(path);await action('Approve final decision');assert.equal(deliverable.payload.review,null);
  employeeId=3;await mount(path);await advance('Approved');await page.getByRole('button',{name:'Edit details',exact:true}).click();await page.getByLabel('Delivery confirmed on').fill(policy.today());await page.getByLabel('Update notes',{exact:true}).fill('The approved presentation has been delivered.');await page.getByRole('button',{name:'Save changes',exact:true}).click();await page.getByRole('button',{name:'Complete stage',exact:true}).waitFor();await advance('Delivered');await advance('Archived');assert.equal(deliverable.payload.stage,'Archived');assert(deliverable.payload.finalDocumentId);
  fs.mkdirSync('test-results/operations',{recursive:true});await page.screenshot({path:'test-results/operations/detail-desktop.png',fullPage:true});
  await page.getByRole('tab',{name:'Documents (2)',exact:true}).click();await page.getByText('Final archived version',{exact:true}).waitFor();await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'test-results/operations/detail-mobile.png',fullPage:true});

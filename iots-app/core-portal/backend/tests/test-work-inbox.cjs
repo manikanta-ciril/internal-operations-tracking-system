@@ -59,3 +59,30 @@ test('directory work and separate DBMS receipt events feed own daily activity an
  assert((await readInbox(pool,{id:2,manage:true})).items.some(item=>item.kind==='DBMS payment'&&item.owner==='You'));
  ledger.receipts[0].status='Pending';assert((await readInbox(pool,{id:1,chairman:true})).items.some(item=>item.kind==='DBMS payment'&&item.owner==='You'));
 });
+
+test('only the current assignee and Lead Manager Chairman approvals qualify for blocking popups',()=>{
+ const base={source:'operation:one',title:'Office review',path:'/operations/member-audits/one',actor:{id:3,lead:true},assignedTo:3};
+ const event={id:'one',actor:2,at:'2026-12-08T09:00:00Z',action:'assign',ownerId:3,note:'New office assignment'};
+ assert.equal(buildEvents({...base,events:[event]})[0].popupReason,'assignment');
+ assert.equal(buildEvents({...base,assignedTo:4,events:[event]})[0].popupReason,null);
+ assert.equal(buildEvents({...base,events:[{...event,action:'return'}]})[0].popupReason,null);
+ assert.equal(buildEvents({...base,events:[{...event,actor:1,action:'chairApprove',approvalFor:3}]})[0].popupReason,'chairman-approval');
+ assert.equal(buildEvents({...base,actor:{id:2,manage:true},events:[{...event,actor:1,action:'chairApprove',approvalFor:3}]})[0].popupReason,null);
+ assert.equal(buildEvents({...base,events:[{...event,actor:1,action:'review',approvalFor:3,collection:{status:'Changes requested'}}]})[0].popupReason,null);
+});
+
+test('notification read markers never acknowledge assignment or final approval popups',async()=>{
+ const id='12345678-1234-1234-1234-123456789012',at='2026-12-08T09:00:00Z';let ack=[];
+ const record={module:'instructions',type:'instruction',title:'Review office',ownerId:3,ownerName:'Lead manager',createdBy:2,createdAt:at,stage:'Assigned',dueDate:'2026-12-09',values:{},events:[{id:'assigned',action:'assign',actor:2,at,note:'Review office',ownerId:3}]};
+ const pool={execute:async sql=>sql.includes('FROM operations_records')?[[{id,payload:record}]]:sql.includes('FROM work_acknowledgements')?[ack]:[[]]};
+ let result=await readInbox(pool,{id:3,lead:true});assert.equal(result.alerts.length,1);assert.equal(result.notifications.length,1);
+ const eventId=result.alerts[0].id;ack=[{event_key:require('node:crypto').createHash('sha256').update('notification:'+eventId).digest('hex'),acknowledged_at:at}];
+ result=await readInbox(pool,{id:3,lead:true});assert.equal(result.alerts.length,1);assert(result.notifications[0].readAt);
+ ack.push({event_key:eventId,acknowledged_at:at});assert.equal((await readInbox(pool,{id:3,lead:true})).alerts.length,0);
+});
+test('reassignment only offers the latest assignment popup, not older assignments to either owner',()=>{
+ const base={source:'task:one',title:'Office work',path:'/tasks/one',actor:{id:3},assignedTo:3};
+ const events=[{id:'a',action:'assign',actor:2,at:'2026-12-01T09:00:00Z'},{id:'b',action:'reassign',actor:2,ownerId:4,at:'2026-12-02T09:00:00Z'},{id:'c',action:'reassign',actor:2,ownerId:3,at:'2026-12-03T09:00:00Z'}];
+ assert.deepEqual(buildEvents({...base,events}).filter(event=>event.popupReason).map(event=>event.id),[buildEvents({...base,events:events.slice(2)})[0].id]);
+ assert.equal(buildEvents({...base,actor:{id:4},events}).filter(event=>event.popupReason).length,0);
+});

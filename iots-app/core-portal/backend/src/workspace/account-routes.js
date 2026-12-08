@@ -94,7 +94,7 @@ module.exports = (router, { pool }) => {
   });
   router.get("/api/auth/workspace/notifications", async (req, res) => {
     const [notifications] = await pool.execute(
-      "SELECT id,title,message,created_at AS createdAt,read_at AS readAt FROM employee_notifications WHERE employee_id=? ORDER BY id DESC LIMIT 100",
+      "SELECT id,title,message,created_at AS createdAt,read_at AS readAt FROM employee_notifications WHERE employee_id=? ORDER BY (read_at IS NULL) DESC,id DESC LIMIT 100",
       [req.session.employee_id],
     );
     const [[count]] = await pool.execute(

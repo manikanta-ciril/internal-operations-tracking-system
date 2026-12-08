@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { workspaceApi } from "./api";
+import {loadNotificationFeed,markNotificationFeedRead} from "./notification-feed";
 import { trackOperation } from "../../shared/feedback/operations";
 export default function useNotifications(onExpired) {
   const [state, setState] = useState({
@@ -14,7 +15,7 @@ export default function useNotifications(onExpired) {
   async function refresh({ silent = false } = {}) {
     async function load() {
       try {
-        const data = await workspaceApi("/notifications");
+        const data = await loadNotificationFeed(workspaceApi);
         setState({ ...data, loading: false, error: "" });
       } catch (error) {
         if ([401, 403].includes(error.status)) onExpired(error.message);
@@ -33,7 +34,7 @@ export default function useNotifications(onExpired) {
     let live = true;
     const update = async () => {
       try {
-        const data = await workspaceApi("/notifications");
+        const data = await loadNotificationFeed(workspaceApi);
         if (live) setState({ ...data, loading: false, error: "" });
       } catch (error) {
         if (!live) return;
@@ -55,7 +56,7 @@ export default function useNotifications(onExpired) {
     setUpdating(true);
     const action = (async () => {
       try {
-        await workspaceApi("/notifications/read", { body: { ids } });
+        await markNotificationFeedRead(ids,workspaceApi);
         await refresh({ silent: true });
       } finally {
         marking.current = null;

@@ -14,11 +14,11 @@ CRM: Operations overview. Member Offices: Offices directory, Office memberships,
 
 4. Complete stage offers only permitted next stages. Missing requirements remain visible. At a review gate, Send to GM/SM transfers the current action to the reviewer while retaining the assigned employee.
 
-5. GM/SM approves routine work, returns it with a reason and due date, or escalates to Chairman. Correct the same source and resubmit. Critical content replacement after approval returns to the appropriate review gate.
+5. GM/SM approves and sends the work to the Chairman, or returns it with a reason and due date. Correct the same source and resubmit. Critical content replacement after final approval returns to the appropriate review gate.
 
-6. Chairman records Approve and return to GM/SM or Return to GM/SM. GM/SM receives the retained decision, coordinates and assigns the next employee action. The decision does not silently skip manager coordination.
+6. Chairman records final approval or returns the work to GM/SM. Final approval completes the review without another GM/SM approval. GM/SM receives a pane notification; the assigned Lead Manager receives both a pane notification and an acknowledgement popup.
 
-7. Completion/archive retains the documents, communication and dated history. Relevant work appears in shared tasks and management actions; own events feed daily activity. Acknowledging an alert means seen, not completed.
+7. Completion/archive retains the documents, communication and dated history. Relevant work appears in shared tasks and management actions; own events feed daily activity. Only current assignments and the Lead Manager final Chairman approval require popups. Other updates stay in notifications. Popup acknowledgement and notification read state are independent; neither completes work.
 
 Direct Chairman instruction: create Decisions and instructions, assign the employee, enter purpose/instructions and due date. GM/SM sees progress. Coordinated instruction: Chairman assigns GM/SM; GM/SM records coordination and reassigns the employee. Original instruction and decisions stay in History.
 
@@ -52,7 +52,7 @@ Before completing Introduced: Member requirements / interest notes.
 
 Before completing Agreement pending: DBMS agreement reference, Agreement signed on, Subscription starts, Subscription ends, document Signed DBMS agreement.
 
-GM/SM review gates: Agreement pending. GM/SM can return with reason or escalate to Chairman.
+GM/SM review gates: Agreement pending. GM/SM can approve and send to Chairman, return with reason, or request a Chairman decision. Final approval is recorded by Chairman.
 
 Exceptions: Not interested, Deferred. Record reason; resume only after resolving it.
 
@@ -92,7 +92,7 @@ Before completing Quality check: Delivered quantity, Damaged / incorrect quantit
 
 Before completing Delivery: Actual delivery, document Delivery evidence.
 
-GM/SM review gates: Quotation received, Proof approval, Quality check. GM/SM can return with reason or escalate to Chairman.
+GM/SM review gates: Quotation received, Proof approval, Quality check. GM/SM can approve and send to Chairman, return with reason, or request a Chairman decision. Final approval is recorded by Chairman.
 
 ## Call coordination | /operations/call-coordination
 
@@ -156,7 +156,7 @@ Before completing Ready to share: Shared date, Recipients and channel, document 
 
 Before completing Shared: Recipient acknowledgement date.
 
-GM/SM review gates: Review. GM/SM can return with reason or escalate to Chairman.
+GM/SM review gates: Review. GM/SM can approve and send to Chairman, return with reason, or request a Chairman decision. Final approval is recorded by Chairman.
 
 ## Conferences | /operations/conferences
 
@@ -176,7 +176,7 @@ Before completing Final approval: document Final presentation.
 
 Before completing Drive upload: Confirmed Drive folder URL, Drive upload confirmed on.
 
-GM/SM review gates: Review, Final approval. GM/SM can return with reason or escalate to Chairman.
+GM/SM review gates: Review, Final approval. GM/SM can approve and send to Chairman, return with reason, or request a Chairman decision. Final approval is recorded by Chairman.
 
 Zonal conference: Business data collection → Raw presentation → Designer coordination → Creative development → Review → Corrections → Final approval → Drive upload → Archived.
 
@@ -192,7 +192,7 @@ Before completing Final approval: document Final presentation.
 
 Before completing Drive upload: Confirmed Drive folder URL, Drive upload confirmed on, Event picture archive URL.
 
-GM/SM review gates: Review, Final approval. GM/SM can return with reason or escalate to Chairman.
+GM/SM review gates: Review, Final approval. GM/SM can approve and send to Chairman, return with reason, or request a Chairman decision. Final approval is recorded by Chairman.
 
 Conference deliverable: Requirements → Preparation → Designer / printer coordination → Review → Approved → Delivered → Archived.
 
@@ -202,7 +202,7 @@ Before completing Review: document Deliverable.
 
 Before completing Approved: Delivery confirmed on.
 
-GM/SM review gates: Review. GM/SM can return with reason or escalate to Chairman.
+GM/SM review gates: Review. GM/SM can approve and send to Chairman, return with reason, or request a Chairman decision. Final approval is recorded by Chairman.
 
 ## Member audits | /operations/member-audits
 
@@ -220,7 +220,7 @@ Before completing Corrections requested: Corrective action requested, Member cor
 
 Before completing Verification pending: Recheck findings, document Recheck evidence.
 
-GM/SM review gates: Verification pending. GM/SM can return with reason or escalate to Chairman.
+GM/SM review gates: Verification pending. GM/SM can approve and send to Chairman, return with reason, or request a Chairman decision. Final approval is recorded by Chairman.
 
 Checklist: Business card details, Letterhead details, Logo and CIRIL branding, Contact information, Office address, Approved design format, Other stationery.
 
@@ -236,7 +236,7 @@ Before completing Corrections requested: Corrective action requested, Member cor
 
 Before completing Verification pending: Recheck findings, document Recheck evidence.
 
-GM/SM review gates: Verification pending. GM/SM can return with reason or escalate to Chairman.
+GM/SM review gates: Verification pending. GM/SM can approve and send to Chairman, return with reason, or request a Chairman decision. Final approval is recorded by Chairman.
 
 Checklist: Office identity, Contact details, Office address, Logo and CIRIL affiliation, Website access, Important pages, Contact page, Property information, Broken links, Outdated content, Information consistency.
 
@@ -252,7 +252,7 @@ Before completing Corrections requested: Corrective action requested, Member cor
 
 Before completing Verification pending: Recheck findings, document Recheck evidence.
 
-GM/SM review gates: Verification pending. GM/SM can return with reason or escalate to Chairman.
+GM/SM review gates: Verification pending. GM/SM can approve and send to Chairman, return with reason, or request a Chairman decision. Final approval is recorded by Chairman.
 
 Checklist: Company page available, Organisation name, Logo, Cover image, Description, Website link, Contact information, CIRIL branding where applicable, Recent activity, Company information, Outdated details.
 
@@ -266,13 +266,13 @@ Create with title, owner and due date. Fields: Contact person, Contact details, 
 
 Before completing Submitted: Work outcome.
 
-GM/SM review gates: Submitted. GM/SM can return with reason or escalate to Chairman.
+GM/SM review gates: Submitted. GM/SM can approve and send to Chairman, return with reason, or request a Chairman decision. Final approval is recorded by Chairman.
 
 ## D. Three-account acceptance tests
 
 ## T01 Routine review
 
-Employee creates conference deliverable linked to a project, selects type, uploads evidence and progresses to Review. Send to GM/SM. Manager approves. Employee progresses to Approved, records delivery date, then Delivered/Archived. Expect one source, retained files and final archived version.
+Employee creates conference deliverable linked to a project, selects type, uploads evidence and progresses to Review. Send to GM/SM. Manager approves and sends to Chairman. Chairman approves finally; GM gets pane notification and LM gets pane plus popup. Employee progresses to Approved, records delivery date, then Delivered/Archived. Expect one source, retained files and final archived version.
 
 ## T02 Returned work
 
@@ -280,7 +280,7 @@ GM/SM returns a review with correction and due date. Employee acknowledges, corr
 
 ## T03 Chairman escalation
 
-GM/SM sends review to Chairman. Chairman records approval or return. Expect current owner GM/SM and retained decision. GM/SM coordinates the next action; Chairman decision alone does not finish delivery.
+GM/SM sends review to Chairman. Chairman approves finally or returns to GM/SM. Final approval ends that review; no duplicate manager approval is needed. GM gets notification and LM gets notification plus popup. Returned work remains with GM/SM for coordination. Actual delivery is still recorded separately.
 
 ## T04 Both instruction directions
 

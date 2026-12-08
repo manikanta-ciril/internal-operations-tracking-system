@@ -169,10 +169,10 @@ function apply(record,body,user,context={}){
   }
   case 'resolveFollowup':previous={followup:record.followup};record.followup=null;break;
   case 'submit':requireThat(!missing(record).length,'Complete before review: '+missing(record).join(', '));record.review='GM/SM';break;
-  case 'approve':record.approvedStages[record.stage]={at:new Date().toISOString(),actor:user.id,documentIds:record.documents.map(doc=>doc.id)};record.review=null;break;
+  case 'approve':record.managerApproval={stage:record.stage,at:new Date().toISOString(),actor:user.id,documentIds:record.documents.map(doc=>doc.id)};record.review='Chairman';break;
   case 'return':record.review=null;record.returnReason=body.note.trim();record.dueDate=date(body.dueDate);record.approvedStages={};break;
   case 'escalate':record.review='Chairman';record.escalatedBy=user.id;break;
-  case 'chairApprove':case 'chairReturn':record.review='GM/SM';record.chairmanDecision={decision:body.action==='chairApprove'?'Approved':'Returned',note:body.note.trim(),at:new Date().toISOString(),by:user.name};break;
+  case 'chairApprove':case 'chairReturn':record.review=body.action==='chairApprove'?null:'GM/SM';record.chairmanDecision={decision:body.action==='chairApprove'?'Approved':'Returned',note:body.note.trim(),at:new Date().toISOString(),by:user.name};if(body.action==='chairApprove')record.approvedStages[record.stage]={at:new Date().toISOString(),actor:user.id,documentIds:record.documents.map(doc=>doc.id)};break;
   case 'advance':{
    if(record.module==='market-reports'&&record.type==='request'&&body.nextStage==='Received'){const received=date(body.receivedDate||record.values.receivedDate);requireThat(received<=today(),'Received date cannot be in the future.');record.values.receivedDate=received;}
    requireThat(nextStages(record).includes(body.nextStage),'Choose the next permitted stage.');

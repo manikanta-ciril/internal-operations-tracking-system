@@ -18,13 +18,13 @@ test('annual membership dates handle anniversaries and leap years and reject mon
  assert.throws(()=>annualPeriod('2026-02-30'));
  assert.equal(annualEnd(''),'');assert.equal(nextRenewal(''),'');
 });
-test('routine agreement completes through GM/SM without unnecessary Chairman approval',()=>{
+test('agreement requires GM approval then final Chairman approval before sending and completion',()=>{
  const record=fresh();assert.throws(()=>move(record,'submit',lead));
  move(record,'uploadDraft',lead,{},doc);move(record,'submit',lead);assert.equal(owner(record),'GM/SM');
  assert.throws(()=>move(record,'approve',lead),{status:403});assert.deepEqual(actions(record,chairman),['assign']);
- move(record,'approve',manager);move(record,'sent',lead,{contact:'Member contact',sentDate:'2026-12-07'});
+ move(record,'approve',manager);assert.equal(record.status,'Chairman decision');move(record,'chairmanApprove',chairman);move(record,'sent',lead,{contact:'Member contact',sentDate:'2026-12-07'});
  move(record,'partial',lead);move(record,'uploadSigned',lead,{},doc);assert.equal(record.status,'Signed copy under review');
- move(record,'approve',manager);assert.equal(record.status,'Fully signed');assert.equal(owner(record),'No open action');
+ move(record,'approve',manager);assert.equal(record.status,'Chairman decision');move(record,'chairmanApprove',chairman);assert.equal(record.status,'Fully signed');assert.equal(owner(record),'No open action');
  assert.equal(record.documents.length,2);move(record,'archive',manager);assert.equal(record.status,'Archived');
 });
 test('returned drafts require a new version and another employee cannot edit the assignment',()=>{
@@ -80,7 +80,7 @@ test('agreement assignments, reviews and dated own activity use the shared inbox
  }};
  assert.equal((await readInbox(pool,lead)).items[0].status,'In review');
  const gm=await readInbox(pool,manager);assert.equal(gm.items.length,1);assert.equal(gm.items[0].path,'/crm/membership-agreements/agreement-1');
- assert(gm.alerts.some(event=>event.title==='Agreement submitted for review'));
+ assert.equal(gm.alerts.length,0);assert(gm.notifications.some(event=>event.title==='Agreement submitted for review'));
  assert.equal((await readInbox(pool,{id:4,lead:true})).alerts.length,0);
  move(record,'escalate',manager);assert.equal((await readInbox(pool,chairman)).items.length,1);
  move(record,'chairmanReturn',chairman);assert.equal((await readInbox(pool,chairman)).items.length,0);
@@ -106,4 +106,10 @@ test('linked renewal keeps the previous annual chain and type during edits',()=>
  assert.throws(()=>move(record,'edit',lead,{reference:'Renewal 2027',startDate:'2027-02-01',endDate:'2028-01-31',agreementType:'Renewal'}));
  assert.throws(()=>move(record,'edit',lead,{reference:'Renewal 2027',startDate:record.startDate,endDate:record.endDate,agreementType:'New membership'}));
  move(record,'edit',lead,{reference:'Renewal 2027',startDate:record.startDate,endDate:record.endDate,agreementType:'Renewal'});assert.equal(record.agreementType,'Renewal');
+});
+test('consumed draft approval cannot approve a later signed-copy escalation',()=>{
+ const record=fresh();move(record,'uploadDraft',lead,{},doc);move(record,'submit',lead);move(record,'approve',manager);move(record,'chairmanApprove',chairman);
+ assert.equal(record.managerApproval,undefined);assert.equal(record.status,'Ready to send');
+ move(record,'sent',lead,{contact:'Member office',sentDate:'2026-12-07'});move(record,'uploadSigned',lead,{},doc);move(record,'escalate',manager);move(record,'chairmanApprove',chairman);
+ assert.equal(record.status,'Signed copy under review');assert.equal(record.finalDocumentId,undefined);
 });
