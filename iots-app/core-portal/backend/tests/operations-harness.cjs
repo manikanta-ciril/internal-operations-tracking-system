@@ -1,10 +1,12 @@
 const register=require('../src/operations/routes');
 function harness(){
  const state={records:new Map(),payments:new Map()},routes={};
- const employees=[{id:1,name:'Chairman',role:'chairman'},{id:2,name:'GM/SM',role:'general-manager'},{id:3,name:'Lead & Operations Manager',role:'lead-manager'},{id:4,name:'Designer',role:'graphic-designer'},{id:5,name:'Unassigned employee',role:'executive'}];
+ const employees=[{id:1,name:'Chairman',role:'chairman'},{id:2,name:'GM/SM',role:'general-manager'},{id:3,name:'Lead & Operations Manager',role:'lead-manager'},{id:4,name:'Designer',role:'graphic-designer'},{id:5,name:'Unassigned employee',role:'it-system-analyst'},{id:6,name:'Coordinator',role:'coordinator'},{id:7,name:'BDE',role:'business-development-executive'}];
  const offices=[{id:'1001',name:'First member office',zone:'South',location:'Hyderabad'},{id:'1002',name:'Second member office',zone:'West',location:'Mumbai'}];
  async function execute(sql,args=[]){
   if(sql.startsWith('SELECT er.role_code')){const person=employees.find(item=>String(item.id)===String(args[0]));return [person?[{role_code:person.role,name:person.name}]:[]];}
+  if(sql.startsWith('SELECT role_code FROM employee_roles')){const person=employees.find(item=>String(item.id)===String(args[0]));return [person?[{role_code:person.role}]:[]];}
+  if(sql.startsWith('SELECT e.id,e.name,GROUP_CONCAT'))return [employees.map(item=>({...item,role_codes:item.role}))];
   if(sql.startsWith('SELECT e.id,e.name FROM employees'))return [sql.includes('WHERE e.id=?')?employees.filter(item=>String(item.id)===String(args[0])):employees];
   if(sql.startsWith('SELECT id,name FROM member_offices'))return [offices.filter(item=>item.id===String(args[0]))];
   if(sql.startsWith('SELECT id,name,zone,location FROM member_offices'))return [offices];

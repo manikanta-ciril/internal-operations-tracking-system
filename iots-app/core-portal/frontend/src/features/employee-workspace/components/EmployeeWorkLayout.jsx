@@ -177,6 +177,9 @@ export default function EmployeeWorkLayout({ children }) {
         ["Reports", [["/report", "Daily work report", FileText]]],
       ]
     : [["Personal services", [["/attendance", "Attendance", CalendarDays], ["/requests", "Requests & approvals", ClipboardList]]]];
+  const roleCodes=new Set((user.roles||[]).map(role=>typeof role==='string'?role:role.code));
+  if(capabilities.manage||roleCodes.has('business-development-executive'))groups.push(['Membership expansion',[["/operations/membership-expansion","Prospects and outreach",ContactRound]]]);
+  if(capabilities.manage||roleCodes.has('coordinator')||roleCodes.has('executive')||roleCodes.has('creative-communication-associate'))groups.push(['Design coordination',[["/operations/design-work","Design assignments",FileText],...(roleCodes.has('coordinator')||roleCodes.has('executive')?[["/crm/market-reports","Market reports",FileText]]:[])]]);
   if (capabilities.manage)
     groups.push([
       "Work management",

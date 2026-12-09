@@ -23,12 +23,20 @@ module.exports=function register(router,{pool}){
    connection=await pool.getConnection();await connection.beginTransaction();
    const [[existing]]=await connection.execute('SELECT created_by FROM operations_records WHERE id=? FOR UPDATE',[body.eventId]);
    if(existing){requireThat(String(existing.created_by)===String(user.id),'Creation identifier already used.',409);await connection.commit();return res.json({id:body.eventId});}
-   requireThat(user.manage||user.chairman||!body.ownerId||String(body.ownerId)===String(user.id),'Only management may assign another employee.',403);
+   requireThat(user.manage||user.chairman||user.coordinate&&body.module==='design-work'||!body.ownerId||String(body.ownerId)===String(user.id),'Only management or a scoped Coordinator design assignment may assign another employee.',403);
    const owner=await repository.owner(connection,body.ownerId||user.id),office=await repository.office(connection,body.officeId);
+   if(user.coordinate&&!user.manage&&body.module==='design-work'){const [roles]=await connection.execute('SELECT role_code FROM employee_roles WHERE employee_id=?',[owner?.id||0]);requireThat(roles.some(row=>['creative-communication-associate','graphic-designer'].includes(row.role_code))&&String(body.values?.reviewerId)===String(user.id),'Choose a Designer and retain yourself as the Coordinator reviewer.',403);}
    const record=policy.create(body,user,owner,office);record.id=body.eventId;
    await repository.validateLinks(connection,record,user);
    policy.event(record,{...body,action:'create',eventTitle:`${definitions[record.module].title}: new work assigned`},user);
    await insert(connection,record.id,record);
+   if(record.module==='market-reports'&&record.type==='annualCycle'){
+    for(const officeId of record.values.expectedOfficeIds){
+     const member=await repository.office(connection,officeId),id=randomUUID();
+     const child=policy.create({module:'market-reports',type:'annualInput',title:`${member.name}: ${record.title}`.slice(0,300),dueDate:record.dueDate,values:{reportProjectId:record.id}},user,owner,member);child.id=id;
+     policy.event(child,{eventId:randomUUID(),action:'create',note:'Prepare the member input request for the annual report; record the actual request date when sent.'},user);await insert(connection,id,child);
+    }
+   }
    if(record.module==='market-reports'&&record.type==='project'){
     for(const officeId of record.values.expectedOfficeIds||[]){
      const member=await repository.office(connection,officeId),id=randomUUID();
@@ -50,14 +58,17 @@ module.exports=function register(router,{pool}){
    if(repeated){const event=record.events.find(event=>event.id===body.eventId);requireThat(String(event.actor)===String(user.id),'This update belongs to another employee.',403);await connection.commit();committed=true;return res.json({saved:true});}
    requireThat(policy.actions(record,user).includes(body.action),'This action is unavailable for your role or current stage.',403);
    const previous=structuredClone(record),context={};
-   if(body.action==='assign')context.owner=await repository.owner(connection,body.ownerId);
+   if(body.action==='assign'){context.owner=await repository.owner(connection,body.ownerId);if(user.coordinate&&!user.manage){const [roles]=await connection.execute('SELECT role_code FROM employee_roles WHERE employee_id=?',[Number(body.ownerId)]);requireThat(record.module==='design-work'&&roles.some(row=>['creative-communication-associate','graphic-designer'].includes(row.role_code)),'Coordinator may assign only eligible Designers.',403);}}
+   if(['assignDesign','adoptDesign'].includes(body.action))Object.assign(context,await require('./report-production').designContext(connection,record,body,user,repository));
    if(body.action==='route')context.office=await repository.office(connection,body.officeId);
    if(body.action==='upload'){
     requireThat(policy.schema(record).categories.includes(body.category),'Select a document category.');
     document=await files.store(body.document,record.id,body.category);context.document=document;
     if(['Property photo','Event photo'].includes(body.category))requireThat(document.mime.startsWith('image/'),'Attach a photograph for this category.');
+    if(['Final report','Design output'].includes(body.category)&&record.values.reportProjectId)requireThat(document.mime==='application/pdf','The report design output must be a PDF.');
     if(body.category==='Final report')requireThat(document.mime==='application/pdf','The final market report must be a PDF.');
    }
+   if(body.action==='loadQuarter')Object.assign(context,await require('./quarter-leads').load(connection,record,user));
    if(body.distributionOfficeId)context.distributionOffice=await repository.office(connection,body.distributionOfficeId);
    if(body.action==='generateReport'){
     requireThat(record.module==='lead-exchange'&&record.leadReferences?.length,'Link CRM leads before generating a quarterly report.');
@@ -70,6 +81,13 @@ module.exports=function register(router,{pool}){
    const changed=policy.apply(record,body,user,context);
    if(changed){
     await repository.validateLinks(connection,record,user,previous);
+    if(body.action==='assign'&&record.module==='design-work'&&record.values.reportProjectId){
+     const parent=await repository.read(connection,record.values.reportProjectId,true);
+     if(parent.designTaskId===record.id){
+      parent.readers=[...new Set([...(parent.readers||[]).filter(id=>String(id)!==String(previous.ownerId)),record.ownerId,record.values.reviewerId])];
+      await connection.execute('UPDATE operations_records SET payload=?,revision=revision+1 WHERE id=?',[JSON.stringify(parent),parent.id]);
+     }
+    }
     await connection.execute('UPDATE operations_records SET owner_id=?,office_id=?,payload=?,revision=revision+1,dedupe_key=? WHERE id=?',[record.ownerId,record.officeId,JSON.stringify(record),policy.dedupeKey(record),record.id]);
    }
    await connection.commit();committed=true;res.json({saved:true});

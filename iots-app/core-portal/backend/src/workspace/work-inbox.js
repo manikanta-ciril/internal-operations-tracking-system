@@ -23,7 +23,7 @@ async function actorFor(pool,id){
  const [rows]=await pool.execute("SELECT role_code FROM employee_roles WHERE employee_id=?",[id]);
  requireThat(rows.length,"Your employee account is unavailable.",403);
  const roles=rows.map(row=>row.role_code);
- return {id,lead:roles.includes("lead-manager"),manage:roles.some(role=>["general-manager","senior-manager"].includes(role)),chairman:roles.includes("chairman")};
+ return {id,roles,coordinate:roles.some(role=>['coordinator','executive'].includes(role)),bde:roles.includes('business-development-executive'),lead:roles.includes("lead-manager"),manage:roles.some(role=>["general-manager","senior-manager"].includes(role)),chairman:roles.includes("chairman")};
 }
 async function readInbox(pool,actor){
  const items=[],events=[];
@@ -32,8 +32,9 @@ async function readInbox(pool,actor){
  for(const row of operationRows){
   const record=parse(row.payload);if(!operationsPolicy.canRead(record,actor))continue;
   const path=`${operationDefinitions[record.module].route}/${row.id}`,title=record.title;
-  const mine=record.review==='GM/SM'?actor.manage:record.review==='Chairman'?actor.chairman:record.hold?actor.manage:same(record.ownerId,actor.id);
+  const mine=record.review==='GM/SM'?actor.manage:record.review==='Chairman'?actor.chairman:record.review==='Coordinator'?actor.coordinate&&same(record.values.reviewerId,actor.id):record.hold?actor.manage:record.type==='annualCycle'&&record.stage==='Design coordination'?actor.coordinate&&same(record.values.coordinatorId,actor.id):record.module==='membership-expansion'&&['GM/SM discussion','Onboarding'].includes(record.stage)?actor.manage:same(record.ownerId,actor.id);
   const directoryRecord=['vendor','clientProfile'].includes(record.type);
+  if(record.type==='annualCycle'&&record.stage==='Design coordination'&&mine&&!record.designTaskId){const handoff=[...record.events].reverse().find(event=>event.action==='approve'&&event.stage==='Content review');if(handoff)events.push(...buildEvents({source:`operation-handoff:${row.id}`,title,path,events:[{...handoff,action:'assign',assignedTo:actor.id,ownerId:actor.id}],actor,assignedTo:actor.id}));}
   if(!operationsPolicy.isClosed(record)&&(!directoryRecord||record.followup)&&(mine||same(record.ownerId,actor.id)))items.push({id:`operation:${row.id}`,kind:'Operational work',title,path,status:record.returnReason?'Changes requested':record.review&&!mine?'In review':'Open',dueDate:record.dueDate,assignedAt:record.createdAt,nextAction:record.followup?.nextAction||(record.review?`Review ${record.stage}`:`Progress ${record.stage}`),instructions:record.returnReason||record.events.at(-1)?.note,owner:mine?'You':operationsPolicy.currentOwner(record)});
   events.push(...buildEvents({source:`operation:${row.id}`,title,path,events:record.events.map(event=>({...event,approvalFor:event.ownerId})),actor,assignedTo:operationsPolicy.isClosed(record)?null:record.ownerId}));
  }
@@ -74,8 +75,8 @@ async function readInbox(pool,actor){
    const owner=agreementPolicy.owner(record);
    const mine=owner==='Chairman'?actor.chairman:owner==='GM/SM'?actor.manage:same(record.assignedTo,actor.id)&&!agreementPolicy.final.has(record.status);
    const assigned=same(record.assignedTo,actor.id)&&!agreementPolicy.final.has(record.status);
-   if(mine||assigned)items.push({id:`agreement:${row.id}`,kind:mine&&!assigned?'Agreement review':'Membership agreement',title,path,status:!mine?'In review':record.status==='Returned for correction'?'Changes requested':record.status,dueDate:record.dueDate,assignedAt:record.history[0]?.at,nextAction:!mine?`Await ${owner}: ${record.status}`:record.status==='Returned for correction'?'Correct the agreement document':`Progress agreement: ${record.status}`,instructions:record.history.at(-1)?.note,owner:mine?'You':owner});
-   events.push(...buildEvents({source:`agreement:${row.id}`,title,path,events:record.history.map(event=>({...event,approvalFor:event.assignedTo,finalApproval:['Ready to send','Fully signed'].includes(event.status)})),actor,assignedTo:agreementPolicy.final.has(record.status)?null:record.assignedTo}));
+   if(mine||assigned)items.push({id:`agreement:${row.id}`,kind:mine&&!assigned?'Agreement review':'Membership agreement',title,path,status:!mine?'In review':['Returned for correction','Signed copy correction'].includes(record.status)?'Changes requested':record.status,dueDate:record.dueDate,assignedAt:record.history[0]?.at,nextAction:!mine?`Await ${owner}: ${record.status}`:record.status==='Returned for correction'?'Correct the agreement document':`Progress agreement: ${record.status}`,instructions:record.history.at(-1)?.note,owner:mine?'You':owner});
+   events.push(...buildEvents({source:`agreement:${row.id}`,title,path,events:record.history.map(event=>({...event,action:record.workflowVersion===2&&event.action==='handoffSignatures'?'assign':record.workflowVersion===2&&event.action==='assign'&&event.status==='Preparation'?'create':event.action,approvalFor:event.assignedTo,finalApproval:['Ready to send','Fully signed'].includes(event.status)})),actor,assignedTo:agreementPolicy.final.has(record.status)?null:record.assignedTo}));
   }
   const [memberships]=await pool.execute("SELECT f.cycle_id,f.payload,o.name FROM membership_followups f JOIN member_offices o ON o.id=SUBSTRING_INDEX(f.cycle_id,'-',1)");
   const visibleCycles=new Set(),officeNames=new Map();

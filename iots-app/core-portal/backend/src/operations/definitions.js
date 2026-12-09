@@ -82,7 +82,9 @@ const definitions={
  })
 };
 require('./member-workflows')(definitions,{field,select,type,required});
+require('./coordinated-workflows')(definitions,{field,select,type,required});
 for(const module of Object.values(definitions))for(const recordType of Object.values(module.types)){
+ recordType.fields=[...new Map(recordType.fields.map(field=>[field.key,field])).values()];
  recordType.categories ||= ['Supporting document'];recordType.finalStages ||= [recordType.stages.at(-1)];recordType.exceptions ||= [];
 }
 module.exports={definitions,verticals};

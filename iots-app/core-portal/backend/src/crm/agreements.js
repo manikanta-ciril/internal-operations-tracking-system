@@ -18,7 +18,7 @@ module.exports=function register(router,{pool}) {
     res.json({permissions:user,offices,employees,data:rows.map(row=>({...parse(row.payload),id:row.id,revision:row.revision})).filter(record=>policy.canRead(record,user)).map(record=>({...record,owner:policy.owner(record),actions:policy.actions(record,user)}))});
   });
   endpoint('post','',async(req,res,user)=>{
-    requireThat(user.lead||user.manage||user.chairman,'Your role cannot create an agreement.',403);
+    requireThat(user.manage,'GM/SM creates the Legal-prepared agreement and assigns signature coordination.',403);
     const body=req.body||{};
     requireThat(/^[a-f0-9-]{36}$/i.test(body.eventId||''),'Invalid creation identifier.',400);
     const [[existing]]=await pool.execute('SELECT payload FROM membership_agreements WHERE id=?',[body.eventId]);
@@ -41,6 +41,7 @@ module.exports=function register(router,{pool}) {
     }
     const id=body.eventId,record={officeId:String(office.id),officeName:office.name,reference:body.reference.trim(),startDate,endDate,dueDate:date(body.dueDate),assignedTo:employee.id,assignedName:employee.name,status:'Preparation',documents:[],history:[{id:randomUUID(),action:'assign',title:'Membership agreement assigned',actor:user.id,name:user.name,at:new Date().toISOString(),note:body.note.trim(),status:'Preparation',assignedTo:employee.id}]};
     let document;
+    record.workflowVersion=2;record.signatures={};
     record.agreementType=body.previousAgreementId?'Renewal':body.agreementType||'New membership';record.preparedDate=date(body.preparedDate||businessToday());requireThat(record.preparedDate<=businessToday(),'Prepared date cannot be in the future.');
     if(body.previousAgreementId)record.previousAgreementId=body.previousAgreementId;
     try {

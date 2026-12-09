@@ -1,0 +1,19 @@
+﻿/* Hallmark v2.0.0 | scope: app | theme: existing CIRIL tokens | task: coordinate operational handoffs. */
+/* Critique: keep the established shell; show stage, owner and source work before supporting history. */
+.workflow-production{margin:24px 0;padding:20px 0;border-block:1px solid var(--border)}
+.workflow-production p{max-width:75ch;line-height:1.6}
+.workflow-stages{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none;margin:16px 0}
+.workflow-stages li{padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--muted)}
+.workflow-stages [aria-current="step"]{background:var(--surface-soft);border-color:var(--gold-ink);color:var(--gold-ink);font-weight:600}
+.workflow-handoff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-bottom:24px}
+.workflow-quantity-list{display:grid;gap:20px}.workflow-quantity-list article{padding-bottom:16px;border-bottom:1px solid var(--border)}
+.workflow-quantity-row{display:flex;flex-wrap:wrap;gap:8px 16px;padding:8px 0;font-size:12px;color:var(--muted)}
+.workflow-quantity-row strong{min-width:170px;color:var(--ink)}
+.workflow-quantity-editor{display:grid;gap:20px;grid-column:1/-1}.workflow-quantity-editor fieldset{border:1px solid var(--border);border-radius:8px;padding:12px;min-width:0}
+.workflow-quantity-editor legend{font-size:13px;font-weight:600}.workflow-quantity-inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
+.workflow-quantity-inputs label{font-size:12px}.workflow-quantity-editor input{min-width:0}
+@media(max-width:700px){.workflow-handoff{grid-template-columns:minmax(0,1fr)}.workflow-quantity-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.workflow-production *{animation:none;transition:none}}
+
+.workflow-production :is(button,a,input,select,textarea):focus-visible,.workflow-quantity-editor :is(input,select,textarea):focus-visible{outline:2px solid var(--gold-ink);outline-offset:3px}
+.workflow-production button:active{transform:translateY(1px)}

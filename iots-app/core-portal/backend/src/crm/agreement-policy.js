@@ -6,6 +6,7 @@ const final = new Set(['Fully signed','Archived','Rejected']);
 const eventTitles={acknowledge:'Member acknowledged agreement',designateFinal:'Final signed agreement designated',uploadSupporting:'Agreement supporting document added',edit:'Agreement details updated',assign:'Membership agreement assigned',uploadDraft:'Agreement draft uploaded',submit:'Agreement submitted for review',sent:'Agreement sent to member',followup:'Agreement follow-up recorded',partial:'Partial signature recorded',uploadSigned:'Signed copy submitted for review',approve:'Agreement review approved',return:'Agreement returned for correction',legal:'Legal review requested',legalComplete:'Legal response recorded',escalate:'Agreement escalated to Chairman',chairmanApprove:'Chairman approved agreement decision',chairmanReturn:'Agreement returned to GM/SM',reject:'Agreement rejected',hold:'Agreement put on hold',resume:'Agreement resumed',archive:'Agreement archived'};
 function canRead(record,user) { return user.manage || user.chairman || same(record.assignedTo,user.id); }
 function actions(record,user) {
+  if(record.workflowVersion===2)return require('./signature-workflow').actions(record,user);
   const result=[];
   const lead=user.lead && same(record.assignedTo,user.id);
   if((lead||user.manage)&&!['Archived','Rejected'].includes(record.status))result.push('uploadSupporting');
@@ -30,6 +31,7 @@ function actions(record,user) {
   return result;
 }
 function apply(record,body,user,employee,document) {
+  if(record.workflowVersion===2)return require('./signature-workflow').apply(record,body,user,employee,document);
   requireThat(actions(record,user).includes(body.action),'This action is not available to your role at this stage.',403);
   requireThat(typeof body.note==='string'&&body.note.trim().length>=3&&body.note.length<=2000,'Enter notes (3–2000 characters).');
   const action=body.action;
@@ -88,6 +90,7 @@ function apply(record,body,user,employee,document) {
   return record;
 }
 function owner(record) {
+  if(record.workflowVersion===2)return require('./signature-workflow').owner(record);
   if(final.has(record.status))return 'No open action';
   if(record.status==='Chairman decision')return 'Chairman';
   if(['Internal review','Signed copy under review','Legal review','On hold'].includes(record.status))return 'GM/SM';

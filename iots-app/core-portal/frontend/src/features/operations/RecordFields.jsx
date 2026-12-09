@@ -9,6 +9,7 @@ export default function RecordFields({fields,values,onChange,resources,recordId}
  return fields.map(field=>{
   const value=values[field.key]??'',change=next=>onChange({...values,[field.key]:next});
   const properties={name:field.key,'aria-label':field.label,required:field.required,value,onChange:event=>change(event.target.value)};
+  if(field.type==='verticals')return <MultiChoice key={field.key} label={field.label} options={resources.verticals} value={value||[]} onChange={change} required={field.required}/>;
   if(field.type==='offices')return <MultiChoice key={field.key} label={field.label} options={resources.offices} value={value||[]} onChange={change} required={field.required}/>;
   if(field.type==='records'){
    const options=resources.records.filter(item=>item.id!==recordId&&(!expected[field.key]||item.module===expected[field.key][0]&&(!expected[field.key][1]||item.type===expected[field.key][1]))).map(item=>({id:item.id,name:item.title}));
@@ -17,11 +18,11 @@ export default function RecordFields({fields,values,onChange,resources,recordId}
   }
   let control;
   if(field.type==='textarea')control=<textarea {...properties} maxLength={5000} rows={3}/>;
-  else if(['record','office','select'].includes(field.type)){
-   const options=field.type==='select'?field.options.map(option=>({id:option,name:option})):field.type==='office'?resources.offices:resources.records.filter(item=>item.id!==recordId&&(!expected[field.key]||item.module===expected[field.key][0]&&(!expected[field.key][1]||item.type===expected[field.key][1]))).map(item=>({id:item.id,name:`${resources.modules[item.module].title}: ${item.title}`}));
+  else if(['record','office','select','employee'].includes(field.type)){
+   const options=field.type==='select'?field.options.map(option=>({id:option,name:option})):field.type==='employee'?resources.employees.filter(item=>!field.roles||item.roles?.some(role=>field.roles.includes(role))):field.type==='office'?resources.offices:resources.records.filter(item=>item.id!==recordId&&(!expected[field.key]||item.module===expected[field.key][0]&&(!expected[field.key][1]||item.type===expected[field.key][1]))).map(item=>({id:item.id,name:`${resources.modules[item.module].title}: ${item.title}`}));
    if(field.type==='record'&&value&&!options.some(item=>item.id===value))options.push({id:value,name:'Existing linked record (restricted)'});
    control=<select {...properties}><option value="">Choose {field.label.toLowerCase()}</option>{options.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}</select>;
-  }else control=<input {...properties} value={Array.isArray(value)?value.join(', '):value} type={field.type==='money'||field.type==='number'||field.type==='year'?'number':field.key==='period'&&values.periodType==='Month'?'month':['date','url','email'].includes(field.type)?field.type:'text'} min={field.type==='year'?2000:['number','money'].includes(field.type)?0:undefined} max={field.type==='year'?2099:undefined} step={field.type==='money'?'0.01':field.type==='number'?'0.001':undefined} maxLength={5000}/>;
+  }else control=<input {...properties} value={Array.isArray(value)?value.join(', '):value} type={['money','number','integer','employee','year'].includes(field.type)?'number':field.key==='period'&&values.periodType==='Month'?'month':['date','url','email'].includes(field.type)?field.type:'text'} min={field.type==='year'?2000:['number','money','integer'].includes(field.type)?0:undefined} max={field.type==='year'?2099:undefined} step={field.type==='money'?'0.01':field.type==='number'?'0.001':field.type==='integer'?'1':undefined} maxLength={5000}/>;
   return <label key={field.key} className={'ops-field'+(field.type==='textarea'?' ops-field-wide':'')}>{field.label}{field.required?' (required)':''}{control}{field.type==='leads'&&<small>Original CRM IDs, separated by commas. Current CRM access is checked.</small>}</label>;
  });
 }
