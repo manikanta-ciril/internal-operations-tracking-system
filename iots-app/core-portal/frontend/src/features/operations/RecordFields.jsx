@@ -1,3 +1,4 @@
+import MemberOfficeSelect from '../crm/MemberOfficeSelect';
 import {Button} from '../../shared/work-ui/button';
 
 const expected={reportProjectId:['market-reports','project'],printOrderId:['printing-conferences','order'],printOrderIds:['printing-conferences','order'],vendorId:['printing-conferences','vendor'],listingId:['listings','listing'],relatedListingId:['listings','listing'],clientId:['call-coordination','clientProfile'],conferenceId:['conferences',null]};
@@ -10,7 +11,7 @@ export default function RecordFields({fields,values,onChange,resources,recordId}
   const value=values[field.key]??'',change=next=>onChange({...values,[field.key]:next});
   const properties={name:field.key,'aria-label':field.label,required:field.required,value,onChange:event=>change(event.target.value)};
   if(field.type==='verticals')return <MultiChoice key={field.key} label={field.label} options={resources.verticals} value={value||[]} onChange={change} required={field.required}/>;
-  if(field.type==='offices')return <MultiChoice key={field.key} label={field.label} options={resources.offices} value={value||[]} onChange={change} required={field.required}/>;
+  if(['office','offices'].includes(field.type))return <MemberOfficeSelect className="ops-field" key={field.key} label={field.label} name={field.key} offices={resources.offices} value={value||(field.type==='offices'?[]:'')} onChange={change} multiple={field.type==='offices'} required={field.required}/>;
   if(field.type==='records'){
    const options=resources.records.filter(item=>item.id!==recordId&&(!expected[field.key]||item.module===expected[field.key][0]&&(!expected[field.key][1]||item.type===expected[field.key][1]))).map(item=>({id:item.id,name:item.title}));
    for(const id of value||[])if(!options.some(item=>item.id===id))options.push({id,name:'Existing linked record (restricted)'});

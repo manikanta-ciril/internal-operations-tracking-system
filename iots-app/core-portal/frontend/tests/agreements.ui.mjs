@@ -28,6 +28,8 @@ async function mount(path='/crm/membership-agreements'){
  },path);
 }
 async function action(label,fill){await page.getByRole('button',{name:label,exact:true}).click();if(fill)await fill();await page.getByLabel('Update or decision notes').fill('Checked the current version and recorded the next step.');await page.getByRole('button',{name:'Save update',exact:true}).click();await page.locator('dialog').waitFor({state:'detached'});}
+
+async function chooseOffice(label,name){await page.getByRole('button',{name:label,exact:true}).last().click();await page.getByRole('option').filter({hasText:name}).click();}
 try{
  await mount();await page.getByRole('heading',{name:'No agreements recorded yet'}).waitFor();
  assert.deepEqual(await page.locator('.agreement-summary dt').allTextContents(),['In preparation','Awaiting review','Awaiting signatures','Fully signed']);
@@ -38,7 +40,7 @@ try{
  await page.screenshot({path:'test-results/agreements/summary-desktop.png',fullPage:true,animations:'disabled'});
  await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'test-results/agreements/summary-mobile.png',fullPage:true,animations:'disabled'});await page.setViewportSize({width:1440,height:1000});
  await page.getByRole('button',{name:'New agreement',exact:true}).click();
- await page.getByLabel('Lead & Operations Manager',{exact:true}).selectOption('3');await page.getByLabel('Member office',{exact:true}).last().selectOption('7');await page.getByLabel('Agreement reference').fill('AGR-2026-01');
+ await page.getByLabel('Lead & Operations Manager',{exact:true}).selectOption('3');await chooseOffice('Member office','Example Member Office');await page.getByLabel('Agreement reference').fill('AGR-2026-01');
  await page.getByLabel('Valid from').fill('2026-01-01');assert.equal(await page.getByLabel('Valid until').inputValue(),'2026-12-31');await page.getByLabel('Next action due').fill('2026-12-15');await page.getByLabel('Preparation instructions').fill('Prepare the annual membership agreement.');await page.getByRole('button',{name:'Save update'}).click();await page.getByRole('heading',{name:'Agreement details',exact:true}).waitFor();
  const upload=()=>page.getByLabel('Document',{exact:true}).setInputFiles({name:'agreement.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 test fixture')});
  await page.getByRole('button',{name:'Upload draft',exact:true}).click();
