@@ -56,3 +56,5 @@
 @media(max-width:700px) { .ops-filters > .member-office-select,.ops-filters > label { flex-basis:100%; } }
 
 .ops-field :is(input,select) { min-height:42px; }
+
+.ops-field { line-height:1.5; }

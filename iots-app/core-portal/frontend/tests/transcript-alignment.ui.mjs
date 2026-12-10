@@ -38,6 +38,7 @@ try{
  await page.getByLabel('Member interest',{exact:true}).selectOption('Interested');
  await page.getByLabel('Discussed on',{exact:true}).fill(policy.today());
  await page.getByLabel('Remarks',{exact:true}).fill('Demonstrated property imports and presentation exports. Member is interested.');
+ const officeControl=await page.getByRole('button',{name:'Member office',exact:true}).boundingBox(),interestControl=await page.getByLabel('Member interest',{exact:true}).boundingBox();assert(Math.abs(officeControl.y-interestControl.y)<=1,'First-row office and interest controls must align.');
  for(const width of [1440,1024,768,390]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:resultDir+'/dbms-form-'+width+'.png',fullPage:true});}
  await page.getByRole('button',{name:'Save discussion',exact:true}).click();await page.locator('.ops-next-action').waitFor();
  assert.equal([...app.state.records.values()].find(row=>row.payload.type==='coordination').payload.values.interest,'Interested');
