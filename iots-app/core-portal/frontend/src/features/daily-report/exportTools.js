@@ -71,6 +71,7 @@ export function reportRows(report) {
       reportProgress(report, id) === null ? "Not recorded" : `${reportProgress(report, id)}%`,
     ];
   });
+  for(const item of report.operationalEntries||[])rows.push([item.id,report.date,day,item.recordTitle,item.carryForward?'--':item.title,'--',item.carryForward?item.message:'--','--',item.message,item.path,'Not applicable']);
   if (report.other?.trim() || report.proofs?.length)
     rows.push([
       "--",

@@ -11,6 +11,8 @@
   --ink: #202830;
   --muted: #62655f;
   --line: #e5e3dc;
+  --border: var(--line);
+  --card: var(--surface);
   --gold: #b18b56;
   --gold-ink: #886338;
   --gold-soft: #f3ebdf;

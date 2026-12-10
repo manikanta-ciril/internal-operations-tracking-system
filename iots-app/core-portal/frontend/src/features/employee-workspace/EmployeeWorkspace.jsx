@@ -181,7 +181,7 @@ function CombinedWorkspace(props) {
   return (
     <WorkspaceNavigation
       role={user.activeRole}
-      home={access.oversight ? "/team-work" : access.employee ? "/tasks" : "/"}
+      home={["lead-manager","general-manager","senior-manager","chairman"].includes(user.activeRole)?"/crm/overview":access.oversight ? "/team-work" : access.employee ? "/tasks" : "/"}
     >
       <Shell {...props} />
     </WorkspaceNavigation>

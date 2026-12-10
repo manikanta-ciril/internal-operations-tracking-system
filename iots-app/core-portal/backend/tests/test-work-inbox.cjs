@@ -31,8 +31,8 @@ test('assigned work stays scoped, manager/Chairman review owners differ, acknowl
  const other=await readInbox(pool,{id:4});assert.equal(other.items.length,0);assert.equal(other.alerts.length,0);
  const manager=await readInbox(pool,{id:2,manage:true});assert(manager.items.some(item=>item.kind==='Membership review'));
  const chairman=await readInbox(pool,{id:1,chairman:true});assert.equal(chairman.items.length,0);
- record.receipts[0].status='Pending';assert((await readInbox(pool,{id:1,chairman:true})).items.some(item=>item.kind==='Membership review'));
- record.receipts[0].status='Changes requested';record.receipts[0].returnTo='Lead Manager';assert((await readInbox(pool,{id:3,lead:true})).items.some(item=>item.kind==='Membership review'));
+ record.receipts[0].status='Pending';assert(!(await readInbox(pool,{id:1,chairman:true})).items.some(item=>item.kind==='Membership review'));
+ record.receipts[0].status='Changes requested';record.receipts[0].returnTo='Lead Manager';assert(!(await readInbox(pool,{id:3,lead:true})).items.some(item=>item.kind==='Membership review'));
 });
 const register=require('../src/workspace/work-inbox');
 test('acknowledgement belongs only to the signed-in employee and invalid keys are rejected',async()=>{
@@ -57,7 +57,7 @@ test('directory work and separate DBMS receipt events feed own daily activity an
  assert(employee.activity.some(item=>item.path==='/crm/dbms-subscriptions/'+id&&item.message.includes('1,000')));
  assert.equal(employee.items.find(item=>item.kind==='DBMS payment').owner,'GM/SM');
  assert((await readInbox(pool,{id:2,manage:true})).items.some(item=>item.kind==='DBMS payment'&&item.owner==='You'));
- ledger.receipts[0].status='Pending';assert((await readInbox(pool,{id:1,chairman:true})).items.some(item=>item.kind==='DBMS payment'&&item.owner==='You'));
+ ledger.receipts[0].status='Pending';assert(!(await readInbox(pool,{id:1,chairman:true})).items.some(item=>item.kind==='DBMS payment'));
 });
 
 test('only the current assignee and Lead Manager Chairman approvals qualify for blocking popups',()=>{

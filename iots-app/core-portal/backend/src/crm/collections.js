@@ -2,8 +2,7 @@ const policy = require("./collection-policy");
 const {royaltyDefaults} = require("./royalty-defaults");
 const evidence = require("./collection-evidence");
 const {limited,grantClause}=require("./access");
-const {issuePreview,verifyPreview}=require("./proof-preview");
-const {notifyCollection}=require("./collection-notifications");
+const {issuePreview}=require("./proof-preview");
 module.exports = function registerCollections(router, {pool, ledger=null}) {
   const table=ledger?.table || (ledger ? "crm_membership_collections" : "crm_collections");
   const base=ledger?.base || (ledger ? "/api/auth/crm/membership-collections" : "/api/auth/crm/collections");
@@ -56,7 +55,7 @@ module.exports = function registerCollections(router, {pool, ledger=null}) {
       }
     }
     const reviewedCollections=records.flatMap(record=>record.receipts.filter(receipt=>receipt.status==="Approved"&&(receipt.submittedBy===user.id||receipt.forwardedBy===user.id)).map(receipt=>({leadId:record.leadId,id:receipt.id,amountCents:receipt.amountCents,status:receipt.status,submittedName:receipt.submittedName,reviewedName:receipt.reviewedName,reviewedAt:receipt.reviewedAt,date:receipt.date}))).sort((a,b)=>(b.reviewedAt||b.date).localeCompare(a.reviewedAt||a.date)).slice(0,12);
-    res.set("Cache-Control","no-store").json({month,period:allDates?"all":"month",summary,permissions:user,reviewedCollections,reviewQueue:records.flatMap(record=>record.receipts.filter(receipt=>user.chairman ? receipt.status === "Pending" : user.manage ? ["Manager review","Changes requested"].includes(receipt.status) : receipt.submittedBy === user.id && ["Manager review","Pending","Changes requested"].includes(receipt.status)).map(receipt=>({leadId:record.leadId,id:receipt.id,amountCents:receipt.amountCents,status:receipt.status,submittedName:receipt.submittedName,date:receipt.date}))),records:records.filter(record => allDates || record.expectedMonth === month || record.receipts.some(receipt => receipt.date.slice(0,7) === month))});
+    res.set("Cache-Control","no-store").json({month,period:allDates?"all":"month",summary,permissions:user,reviewedCollections,reviewQueue:[],records:records.filter(record => allDates || record.expectedMonth === month || record.receipts.some(receipt => receipt.date.slice(0,7) === month))});
   });
   endpoint("get","/api/auth/crm/collections/:id", async (req,res) => {
     const user = await actor(req);
@@ -80,10 +79,10 @@ module.exports = function registerCollections(router, {pool, ledger=null}) {
   });
   endpoint("post","/api/auth/crm/collections/:id", async (req,res) => {
     const user = await actor(req);
+    policy.requireThat(user.manage,"Only GM/SM records accounts-verified financial updates.",403);
     policy.requireThat(validId(req.params.id),"Choose a valid lead.",400);
     policy.requireThat(req.body && Number.isInteger(req.body.revision),"Reload the collection record.",409);
     let initial = await defaults(req.params.id,user);
-    let uploaded;
     const connection = await pool.getConnection();
     try {
       await connection.beginTransaction();
@@ -93,25 +92,18 @@ module.exports = function registerCollections(router, {pool, ledger=null}) {
       const [[row]] = await connection.execute(`SELECT revision,payload FROM ${table} WHERE lead_id=? FOR UPDATE`,[req.params.id]);
       const record = merge(initial,parse(row));
       // Repeated receipt submissions return the original state after lost responses.
-      const duplicate = ["receipt","raise"].includes(req.body.action) && record.receipts.some(receipt => receipt.id === req.body.id);
+      const duplicate = req.body.action==="accountsPayment" && record.receipts.some(receipt => receipt.id === req.body.id && receipt.status==="Approved");
       if (duplicate) {
-        policy.requireThat(user.manage || user.lead, "Your role cannot submit collections.",403);
+        policy.requireThat(user.manage, "Only GM/SM records financial updates.",403);
         policy.requireThat(record.receipts.find(receipt => receipt.id === req.body.id).submittedBy === user.id, "This receipt belongs to another employee.",403);
       }
       if (!duplicate) {
         policy.requireThat(row.revision === req.body.revision,"This record changed. Reload before saving.",409);
-        if((["receipt","forward"].includes(req.body.action)||(req.body.action==="raise"&&req.body.hasProof===true))) {
-          policy.requireThat(user.manage||(user.lead&&req.body.action==="raise"),"Your role cannot attach this collection proof.",403);
-          if(req.body.action!=="forward"||req.body.file)uploaded = await evidence.storeEvidence(req.body.file,req.params.id,base);
-        }
-        const receipt=record.receipts.find(item=>item.id === req.body.id);
-        const previewVerified=!!receipt?.evidence && verifyPreview(req.body.previewToken,user.id,req.params.id,receipt.evidence.id);
-        (ledger?.apply || policy.apply)(record,{...req.body,evidence:uploaded,previewVerified},user);
-        if(!ledger)await notifyCollection(connection,{record,command:req.body,actor:user,leadId:req.params.id});
+        (ledger?.apply || require("./royalty-coordination").apply)(record,req.body,user);
         await connection.execute(`UPDATE ${table} SET revision=revision+1,payload=? WHERE lead_id=?`,[JSON.stringify(record),req.params.id]);
       }
       await connection.commit();
       res.json({record:{...record,revision:row.revision+(duplicate?0:1)},permissions:user});
-    } catch(error) {await connection.rollback();if(uploaded) await evidence.removeEvidence(uploaded.id);throw error;} finally {connection.release();}
+    } catch(error) {await connection.rollback();throw error;} finally {connection.release();}
   });
 };

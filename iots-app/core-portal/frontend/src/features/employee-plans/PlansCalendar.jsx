@@ -1,3 +1,4 @@
+import {WorkspaceLink} from '../../shared/workspace/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarDays, Clock3, MapPin, Plus, Pencil, Trash2, X, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from 'lucide-react';
 import Calendar from '../../shared/ui/Calendar';
@@ -19,6 +20,9 @@ const blank = date => ({ id: crypto.randomUUID(), revision: 0, title: '', starts
 
 export default function PlansCalendar({ employeeId, date, onDateChange, describeDay, eventsForDay,
   renderDayDetails, onMonthChange, tasks = [], readOnly = false, onAttendance, footer, toolbarActions, belowPlans }) {
+  const [operationalWork,setOperationalWork]=useState([]);
+  const [operationalError,setOperationalError]=useState('');
+  useEffect(()=>{const controller=new AbortController();fetch('/api/auth/workspace/work-inbox'+(employeeId?'?employeeId='+encodeURIComponent(employeeId):''),{signal:controller.signal,credentials:'same-origin'}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.message||'Operational schedule unavailable.');return data;}).then(data=>{setOperationalWork(data.items||[]);setOperationalError('');}).catch(error=>{if(!controller.signal.aborted)setOperationalError(error.message);});return()=>controller.abort();},[employeeId]);
   const [expanded, setExpanded] = useState(false);
   const [month, setMonth] = useState(date.slice(0, 7));
   const [view, setView] = useState('Month');
@@ -132,6 +136,7 @@ export default function PlansCalendar({ employeeId, date, onDateChange, describe
       {!result && !error ? <p role="status">Loading plans…</p> : result && (
         displayed.length ? displayed.map(planRow) : <div className="plans-empty"><CalendarDays size={28} aria-hidden="true" /><h4>{view === 'Week' ? 'No plans added for this week' : view === 'Agenda' ? 'No plans or events added this month' : 'No plans or events added this day'}</h4>
           <p>{readOnly ? 'Plans will appear here when the employee adds them.' : view === 'Week' ? 'Add a set of plans for the entire week.' : 'Add a plan to organise your workday.'}</p></div>)}
+      <section className="plans-operational-schedule" aria-label="Assigned operational schedule"><h4>Assigned work and events</h4>{operationalError&&<p role="alert">{operationalError}</p>}{operationalWork.filter(item=>(item.calendarDate||item.dueDate)===date).map(item=><p key={item.id}><WorkspaceLink to={item.path}>{item.title}</WorkspaceLink><small>{item.nextAction}</small></p>)}{!operationalError&&!operationalWork.some(item=>(item.calendarDate||item.dueDate)===date)&&<p>No assigned operational events for this date.</p>}</section>
     </section>{belowPlans}</div></div>
     {draft && <dialog ref={dialog} className="plan-editor" aria-labelledby="plan-editor-title" onCancel={event => { if (busy) event.preventDefault(); else setDraft(null); }}>
       <form onSubmit={event => { event.preventDefault(); save(draft.period === 'week' ? { ...draft, action: 'save', startsAt: instant(`${draft.weekFrom}T00:00`), endsAt: instant(`${shiftDate(draft.weekTo, 1)}T00:00`) } : { ...draft, action: 'save', startsAt: instant(draft.startsAt), endsAt: instant(draft.endsAt) }); }}>

@@ -460,7 +460,7 @@ module.exports = function registerTasks(router, { pool }) {
                 entry.note.length <= 4000,
               "Use a short work note.",
             );
-            policy.requireThat(!["Completed", "Cancelled", "Draft"].includes(task.status),
+            policy.requireThat(!["Cancelled", "Draft"].includes(task.status)&&(task.status!=="Completed"||task.completedAt&&new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(task.completedAt))===input.date),
               "Closed tasks cannot be added to a new daily report. Remove the task and retry.", 409);
             entry.title = task.title;
             entry.progress = task.progress;
@@ -478,6 +478,14 @@ module.exports = function registerTasks(router, { pool }) {
                 .reduce((total, entry) => total + entry.minutes, 0),
             });
           }
+          if(input.operationalEntries?.length){
+            policy.requireThat(Array.isArray(input.operationalEntries)&&input.operationalEntries.length<=100&&input.operationalEntries.every(item=>item&&typeof item.id==='string'),'Choose up to 100 operational activities.');
+            const sourceActor=await require('../operations/repository').actor(connection,actor.id);
+            const inbox=await require('../workspace/work-inbox').readInbox(connection,sourceActor);
+            const available=new Map(inbox.activity.filter(item=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(item.at))===input.date).map(item=>[item.id,item]));
+            if(input.date===today)for(const item of inbox.items.filter(item=>item.id.startsWith('operation:')))available.set('carry:'+item.id,{id:'carry:'+item.id,recordTitle:item.title,title:'Carry forward',message:item.nextAction+' / '+item.owner+' / Due '+(item.dueDate||'Not set'),path:item.path,at:new Date().toISOString(),carryForward:true});
+            input.operationalEntries=[...new Set(input.operationalEntries.map(item=>item.id))].map(id=>{const item=available.get(id);policy.requireThat(item,'Select your own activity recorded on this report date.',403);return {id:item.id,recordTitle:item.recordTitle,title:item.title,message:item.message,path:item.path,at:item.at,carryForward:!!item.carryForward};});
+          }else input.operationalEntries=[];
           input.other = policy.optionalText(input.other);
           input.remarks = policy.optionalText(input.remarks);
           const ids = reportFiles(input, true);
@@ -498,6 +506,7 @@ module.exports = function registerTasks(router, { pool }) {
           policy.requireThat(
             !submitted ||
               Object.keys(entries).length > 0 ||
+              input.operationalEntries.length > 0 ||
               String(input.other || "").trim(),
             "Add work details before submitting.",
           );

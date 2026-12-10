@@ -3,12 +3,12 @@ const policy=require('../src/operations/policy'),{harness}=require('./operations
 const lead={id:3,name:'LM',lead:true},manager={id:2,name:'GM',manage:true},coordinator={id:6,name:'Coordinator',coordinate:true},designer={id:4,name:'Designer'},chairman={id:1,name:'Chairman',chairman:true};
 const today=policy.today(),pdf={name:'final.pdf',data:Buffer.from('%PDF-1.4\nworkflow test').toString('base64')};
 function command(action,more={}){return {action,eventId:randomUUID(),note:'Recorded the actual work outcome.',dueDate:today,...more};}
-function report(){const r=policy.create({module:'market-reports',type:'annualCycle',title:'Annual market report',dueDate:today,values:{reportYear:'2026',minimumRule:'Policy not confirmed',expectedOfficeIds:['1001'],coordinatorId:'6'}},lead,lead,null);r.id=randomUUID();return r;}
+function report(){const r=policy.create({module:'market-reports',type:'annualCycle',title:'Annual market report',dueDate:today,values:{reportYear:'2026',minimumRule:'Policy not confirmed',expectedOfficeIds:['1001'],coordinatorId:'6'}},lead,lead,null);r.id=randomUUID();delete r.coordinationVersion;return r;}
 
 test('annual report API creates office inputs and gates the GM content handoff',async()=>{
  const app=harness();const created=await app.request('POST','/api/auth/operations/records',3,{...command('create'),module:'market-reports',type:'annualCycle',title:'Annual report',values:{reportYear:'2026',minimumRule:'Policy not confirmed',expectedOfficeIds:['1001','1002'],coordinatorId:'6'}});
  assert.equal(created.statusCode,201,JSON.stringify(created.body));assert.equal(app.state.records.size,3);
- const id=created.body.id;const before=await app.request('GET','/api/auth/operations/records/'+id,6);assert.equal(before.statusCode,404);
+ const id=created.body.id;delete app.state.records.get(id).payload.coordinationVersion;const before=await app.request('GET','/api/auth/operations/records/'+id,6);assert.equal(before.statusCode,404);
  const result=await app.request('POST','/api/auth/operations/records/'+id,3,{...command('advance',{nextStage:'Content review'}),revision:0});assert.equal(result.statusCode,422);
  for(const row of app.state.records.values())if(row.payload.type==='annualInput'){row.payload.stage='Accepted';row.payload.completedAt=new Date().toISOString();}
  let r=app.state.records.get(id).payload;r.documents.push({id:randomUUID(),category:'Refined content',name:'inputs.xlsx'});
@@ -56,7 +56,7 @@ test('routine audit review closes with GM/SM; existing unversioned records keep 
 
 test('BDE owns outreach but cannot perform the management onboarding transition',()=>{
  const bde={id:7,name:'BDE',bde:true},r=policy.create({module:'membership-expansion',type:'prospect',title:'Prospect office',dueDate:today,values:{organisation:'Prospect',city:'Hyderabad',contactPerson:'Representative',contactDetails:'example contact',source:'Referral'}},bde,bde,null);
- r.stage='Interested';policy.apply(r,command('submit'),bde);policy.apply(r,command('approve'),manager);assert.equal(r.review,null);policy.apply(r,command('advance',{nextStage:'GM/SM discussion'}),bde);assert(!policy.actions(r,bde).includes('advance'));assert(policy.actions(r,manager).includes('advance'));
+ r.stage='Interested';policy.apply(r,command('submit'),bde);policy.apply(r,command('approve'),manager);assert.equal(r.review,null);assert.equal(r.stage,'GM/SM discussion');assert.throws(()=>policy.apply(r,command('advance',{nextStage:'Onboarding'}),bde),{status:403});assert(!policy.actions(r,bde).includes('advance'));assert(policy.actions(r,manager).includes('advance'));
 });
 
 test('configured meeting patterns validate Land and Logistic And Warehouse on fourth Saturday',()=>{

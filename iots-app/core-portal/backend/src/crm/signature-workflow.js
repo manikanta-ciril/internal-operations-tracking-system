@@ -9,8 +9,9 @@ function actions(record,user){
  if(user.manage&&!final.has(record.status)){result.push('assign');if(!['Preparation','Returned for correction'].includes(record.status))result.push('requestNewDraft');}
  if(worker&&!['Rejected'].includes(record.status))result.push('uploadSupporting');
  if(['Preparation','Returned for correction'].includes(record.status)&&user.manage)result.push('edit','uploadDraft','handoffSignatures');
- if(['Ready to send','Awaiting signature','Partially signed'].includes(record.status)&&worker)result.push('sent','followup','recordSignature');
- if(['Ready to send','Awaiting signature','Partially signed'].includes(record.status)&&user.chairman)result.push('recordSignature');
+ if((record.status==='Ready to send'||record.status==='Partially signed'&&!record.sentDate&&!record.signatures?.member)&&worker)result.push('sent');
+ if(['Ready to send','Awaiting signature','Partially signed'].includes(record.status)&&worker){result.push('followup');if(!record.signatures?.member||!record.signatures?.chairman)result.push('recordSignature');}
+ if(['Ready to send','Awaiting signature','Partially signed'].includes(record.status)&&user.chairman&&!record.signatures?.chairman)result.push('recordSignature');
  if(worker&&record.signatures?.member&&record.signatures?.chairman&&['Awaiting signature','Partially signed','Signed copy correction'].includes(record.status))result.push('uploadSigned');
  if(record.status==='Signed copy under review'&&user.manage)result.push('approve','return');
  if(record.status==='Fully signed'&&user.manage)result.push('archive','designateFinal');
@@ -34,7 +35,7 @@ function apply(record,body,user,employee,document){
   const prepared=date(body.legalPreparedDate);requireThat(prepared<=businessToday(),'Legal preparation date cannot be in the future.');
   record.legalPreparedDate=prepared;record.approvedDraftId=draft.id;record.signatures={};record.status='Ready to send';record.dueDate=date(body.dueDate);
  }
- if(action==='sent'){requireThat(typeof body.contact==='string'&&body.contact.trim().length>=3&&body.contact.length<=300,'Record the member recipient.');record.sentDate=date(body.sentDate);requireThat(record.sentDate<=businessToday(),'Sent date cannot be in the future.');record.sentTo=body.contact.trim();record.dueDate=date(body.dueDate);record.status='Awaiting signature';}
+ if(action==='sent'){requireThat(typeof body.contact==='string'&&body.contact.trim().length>=3&&body.contact.length<=300,'Record the member recipient.');record.sentDate=date(body.sentDate);requireThat(record.sentDate<=businessToday(),'Sent date cannot be in the future.');record.sentTo=body.contact.trim();record.dueDate=date(body.dueDate);record.status=record.signatures?.member||record.signatures?.chairman?'Partially signed':'Awaiting signature';}
  if(action==='recordSignature'){
   requireThat(['member','chairman'].includes(body.signer),'Select the signature received.');
   requireThat(!user.chairman||body.signer==='chairman','Chairman can confirm only their own signature.',403);

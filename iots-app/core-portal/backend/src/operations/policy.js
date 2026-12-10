@@ -5,7 +5,7 @@ const same=(a,b)=>String(a)===String(b);
 const uuid=value=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function schema(record){const value=definitions[record.module]?.types[record.type];requireThat(value,'Choose a valid operational record type.',400);return record.workflowVersion!==2&&!value.workflowVersion&&value.reviewTargets?{...value,reviewTargets:undefined}:value;}
-function canRead(record,user){return user.manage||user.chairman||same(record.ownerId,user.id)||same(record.createdBy,user.id)||same(record.values?.coordinatorId,user.id)&&!!record.approvedStages?.['Content review']||same(record.values?.reviewerId,user.id)||record.readers?.some(id=>same(id,user.id))||record.contributors?.some(id=>same(id,user.id));}
+function canRead(record,user){return user.manage||user.chairman||same(record.ownerId,user.id)||same(record.createdBy,user.id)||same(record.values?.coordinatorId,user.id)&&!!record.approvedStages?.['Content review']||same(record.values?.thirdReviewerId,user.id)||same(record.values?.reviewerId,user.id)||record.readers?.some(id=>same(id,user.id))||record.contributors?.some(id=>same(id,user.id));}
 function canWork(record,user){return user.manage||same(record.ownerId,user.id)||record.contributors?.some(id=>same(id,user.id))||user.lead&&same(record.createdBy,user.id);}
 function isClosed(record){return schema(record).finalStages.includes(record.stage);}
 function currentOwner(record){return isClosed(record)?'Completed':record.hold?'GM/SM':record.review==='GM/SM'?'GM/SM':record.review==='Chairman'?'Chairman':record.review==='Coordinator'?'Coordinator & Executive':record.module==='market-reports'&&record.type==='annualCycle'&&record.stage==='Design coordination'?'Coordinator & Executive':record.module==='membership-expansion'&&['GM/SM discussion','Onboarding'].includes(record.stage)?'GM/SM':record.ownerName;}
@@ -18,7 +18,7 @@ function valuesFor(def,input){
   if(value===undefined||value===null||value===''){requireThat(!field.required,`Enter ${field.label}.`);continue;}
   if(['offices','records','leads','verticals'].includes(field.type)){
    if(typeof value==='string')value=value.split(/[\s,]+/).filter(Boolean);
-   requireThat(Array.isArray(value)&&value.length<=100,`Select up to 100 ${field.label}.`);
+   requireThat(Array.isArray(value)&&value.length<=(field.maxItems||100),`Select up to ${field.maxItems||100} ${field.label}.`);
    value=[...new Set(value.map(String))];
    if(field.type==='verticals')requireThat(value.every(id=>verticals.some(item=>String(item.id)===id)),`Select CRM master verticals for ${field.label}.`);
    requireThat(value.every(id=>['verticals','offices'].includes(field.type)||field.type==='leads'?/^\d{1,32}$/.test(id):uuid(id)),`Choose valid ${field.label}.`);
@@ -53,6 +53,7 @@ function valuesFor(def,input){
 }
 function nextStages(record){
  const def=schema(record);
+ if(record.type==='annualCycle'&&record.coordinationVersion!==3&&record.stage==='Content review')return ['Design coordination'];
  if(def.branches?.[record.stage])return def.branches[record.stage];
  const branches={
   submission:{Received:['Verification','Clarification required'],'Clarification required':['Verification']},
@@ -67,7 +68,7 @@ function nextStages(record){
 }
 function missing(record){
  const def=schema(record),fields=def.gates[record.stage]||[];
- const result=fields.filter(key=>key.startsWith('@')?!record.documents.some(doc=>doc.category===key.slice(1)):!record.values[key]||Array.isArray(record.values[key])&&!record.values[key].length).map(key=>key.startsWith('@')?`Attach ${key.slice(1)}`:def.fields.find(field=>field.key===key)?.label||key);
+ const result=fields.filter(key=>key==='@Design output'&&record.module==='design-work'&&record.values.reportProjectId&&['Office final PDF','Retail final PDF','Logistic And Warehouse final PDF'].every(category=>record.documents.some(doc=>doc.category===category))?false:key==='@Final report'&&record.coordinationVersion===3?!['Office final PDF','Retail final PDF','Logistic And Warehouse final PDF'].every(category=>record.documents.some(doc=>doc.category===category)):key.startsWith('@')?!record.documents.some(doc=>doc.category===key.slice(1)):!record.values[key]||Array.isArray(record.values[key])&&!record.values[key].length).map(key=>key.startsWith('@')?`Attach ${key.slice(1)}`:def.fields.find(field=>field.key===key)?.label||key);
  if(def.checklist&&record.stage==='Verification pending'){
   for(const label of def.checklist){if(!['Pass','Not applicable'].includes(record.checklist?.[label]?.result))result.push(`Recheck: ${label}`);}
  }
@@ -76,7 +77,7 @@ function missing(record){
 function actions(record,user){
  if(!canRead(record,user))return [];
  const result=[];
- if(isClosed(record)){if(user.manage)result.push('reopen');return result;}
+ if(isClosed(record)){if(user.manage)result.push('reopen');if(record.module==='lead-exchange'&&record.chairmanSharedAt&&user.chairman)result.push('boardFeedback');return result;}
  if(user.manage||user.chairman||user.coordinate&&record.module==='design-work'&&same(record.createdBy,user.id))result.push('assign');
  if(canWork(record,user)){result.push('communicate');if(record.followup)result.push('resolveFollowup');}
  if(canWork(record,user)&&record.module==='enquiries'&&record.type==='enquiry'&&!record.review)result.push('route');
@@ -90,13 +91,21 @@ function actions(record,user){
   if(record.designTaskId&&(canWork(record,user)||user.coordinate&&same(record.values.coordinatorId,user.id))&&record.stage==='Design coordination')result.push('adoptDesign');
   if(canWork(record,user))result.push('quantities');
  }
+ if(record.type==='annualCycle'&&record.stage==='Vendor draft review'&&!record.review&&(user.manage||same(record.ownerId,user.id)||same(record.values.thirdReviewerId,user.id)))result.push('confirmDraftReview');
+ if(record.type==='annualCycle'&&['Vendor draft','Vendor draft review'].includes(record.stage)&&!user.manage)return result.filter(action=>!['advance','edit','upload'].includes(action));
  if(user.manage&&!record.review)result.push('hold');
- if(canWork(record,user)&&record.module==='lead-exchange'&&!record.review&&!record.hold)result.push('loadQuarter');
+ if(canWork(record,user)&&record.module==='lead-exchange'&&!record.review&&!record.hold){result.push('loadQuarter');if(Object.keys(record.approvedStages||{}).length)result.push('shareChairman');}
+ if(record.module==='lead-exchange'&&record.chairmanSharedAt&&user.chairman)result.push('boardFeedback');
  if(canWork(record,user)&&record.module==='lead-exchange'&&!record.review&&!record.hold&&record.leadReferences?.length)result.push('generateReport');
  if(record.module==='membership-expansion'&&['GM/SM discussion','Onboarding'].includes(record.stage)&&!user.manage)return result.filter(action=>!['edit','advance','exception'].includes(action));
  return result;
 }
 function invalidateApprovals(record,{previous,category}={}){
+ if(record.type==='annualCycle'&&record.coordinationVersion===3&&category==='Vendor draft'){
+  if(schema(record).stages.indexOf(record.stage)>schema(record).stages.indexOf('Vendor draft review'))record.stage='Vendor draft review';
+  delete record.approvedStages['Draft review'];delete record.approvedStages['Final PDF approval'];return;
+ }
+ if(category?.endsWith('final PDF'))category='Final report';
  const downstream=new Set(['forwardedDate','forwardedTo','forwardedChannel','acknowledgedDate','memberResponse','responseDate','clientRepliedDate','finalOutcome','sharedDate','sharedRecipients','distributionDate','distributionRecipients','printOrderId','printOrderIds','deliveredQuantity','damagedQuantity','qualityNotes','expectedDelivery','actualDelivery','confirmationDate','invoiceReference','deliveryDate','driveUrl','uploadDate','pictureArchiveUrl','portalReference','portalUrl','publishedDate','expiryDate','externalDues','vendorName','vendorContact','printInstructions','minimumRule','minimumCopies','vendorHandoffDate','memberOfficeId']);
  const changed=previous&&Object.keys({...previous.values,...record.values}).filter(key=>JSON.stringify(previous.values[key])!==JSON.stringify(record.values[key]));
  const sensitive=category?/Refined content|Final|Draft|Quarterly report|Source|Print proof|Approved artwork|Creative|Deliverable|Property photo|Property document/i.test(category):previous&&(previous.title!==record.title||JSON.stringify(previous.checklist)!==JSON.stringify(record.checklist)||changed.some(key=>!downstream.has(key)));
@@ -111,7 +120,7 @@ function invalidateApprovals(record,{previous,category}={}){
  }
 }
 function create(body,user,owner,office){
- const record={module:body.module,type:body.type};const def=schema(record);
+ const record={module:body.module,type:body.type};if(body.module==='market-reports'&&body.type==='annualCycle')record.coordinationVersion=3;const def=schema(record);
  requireThat(canCreate(record,user),'Your role cannot create this kind of operational work.',403);
  requireThat(!def.managementCreate||user.manage||user.chairman,'Only management may issue an instruction.',403);
  requireThat(owner,'Choose an active employee to own this work.');
@@ -136,7 +145,7 @@ function canCreate(record,user){
  if(user.manage)return true;
  if(def.managementCreate&&!user.chairman)return false;
  if(def.createRoles)return def.createRoles.some(role=>user.roles?.includes(role)||role==='business-development-executive'&&user.bde||['coordinator','executive'].includes(role)&&user.coordinate);
- return !!(user.lead||user.chairman);
+ return !!(user.lead||user.chairman&&def.managementCreate);
 }
 function dedupeKey(record){
  let values;
@@ -194,14 +203,17 @@ function apply(record,body,user,context={}){
   }
   case 'resolveFollowup':previous={followup:record.followup};record.followup=null;break;
   case 'submit':requireThat(!missing(record).length,'Complete before review: '+missing(record).join(', '));record.review=schema(record).reviewTargets?.[record.stage]||'GM/SM';break;
-  case 'approve':if(schema(record).reviewTargets){requireThat(!same(record.ownerId,user.id),'The assigned employee cannot approve their own work.',403);record.approvedStages[record.stage]={at:new Date().toISOString(),actor:user.id,documentIds:record.documents.map(doc=>doc.id)};record.review=null;break;}record.managerApproval={stage:record.stage,at:new Date().toISOString(),actor:user.id,documentIds:record.documents.map(doc=>doc.id)};record.review='Chairman';break;
+  case 'approve':if(schema(record).reviewTargets){requireThat(!same(record.ownerId,user.id),'The assigned employee cannot approve their own work.',403);record.approvedStages[record.stage]={at:new Date().toISOString(),actor:user.id,documentIds:record.documents.map(doc=>doc.id)};record.review=null;if(record.module==='membership-expansion'&&record.stage==='Interested')record.stage='GM/SM discussion';break;}record.managerApproval={stage:record.stage,at:new Date().toISOString(),actor:user.id,documentIds:record.documents.map(doc=>doc.id)};record.review='Chairman';break;
   case 'return':record.review=null;record.returnReason=body.note.trim();record.dueDate=date(body.dueDate);record.approvedStages={};break;
   case 'escalate':record.review='Chairman';record.escalatedBy=user.id;break;
   case 'chairApprove':case 'chairReturn':requireThat(!same(record.ownerId,user.id),'The assigned employee cannot decide their own work.',403);record.review=body.action==='chairApprove'?null:schema(record).reviewTargets?null:'GM/SM';if(body.action==='chairReturn')record.returnReason=body.note.trim();record.chairmanDecision={decision:body.action==='chairApprove'?'Approved':'Returned',note:body.note.trim(),at:new Date().toISOString(),by:user.name};if(body.action==='chairApprove')record.approvedStages[record.stage]={at:new Date().toISOString(),actor:user.id,documentIds:record.documents.map(doc=>doc.id)};break;
   case 'loadQuarter':record.values.relatedLeadIds=context.quarterLeads.map(item=>String(item.id));record.leadReferences=context.quarterLeads;record.sourceScope=context.sourceScope;break;
   case 'quantities':record.quantities=require('./report-quantities').validate(body.rows,record.values.expectedOfficeIds||[]);break;
+  case 'shareChairman':record.chairmanSharedAt=new Date().toISOString();break;
+  case 'boardFeedback':record.values.boardFeedback=body.note.trim();break;
+  case 'confirmDraftReview':{const draft=[...record.documents].reverse().find(doc=>doc.category==='Vendor draft');requireThat(draft,'Attach the current vendor draft.');record.draftReviews||=[];requireThat(!record.draftReviews.some(item=>same(item.actor,user.id)&&item.documentId===draft.id),'You already reviewed this draft.',409);record.draftReviews.push({actor:user.id,name:user.name,manager:!!user.manage,documentId:draft.id,note:body.note.trim(),at:new Date().toISOString()});break;}
   case 'assignDesign':record.designTaskId=context.designTaskId;break;
-  case 'adoptDesign':requireThat(context.document,'The approved design PDF is unavailable.');record.documents.push({...context.document,version:record.documents.length+1,at:new Date().toISOString(),by:user.name,category:'Final report'});invalidateApprovals(record,{category:'Final report'});break;
+  case 'adoptDesign':requireThat(context.document||context.documents,'The approved design PDF is unavailable.');for(const doc of context.documents||[{...context.document,category:'Final report'}])record.documents.push({...doc,version:record.documents.length+1,at:new Date().toISOString(),by:user.name});invalidateApprovals(record,{category:'Final report'});break;
   case 'advance':{
    if(record.type==='annualInput'&&body.nextStage==='Requested'){const requested=date(body.requestDate||record.values.requestDate);requireThat(requested<=today(),'Request date cannot be in the future.');record.values.requestDate=requested;}
    if(record.module==='market-reports'&&record.type==='request'&&body.nextStage==='Received'){const received=date(body.receivedDate||record.values.receivedDate);requireThat(received<=today(),'Received date cannot be in the future.');record.values.receivedDate=received;}

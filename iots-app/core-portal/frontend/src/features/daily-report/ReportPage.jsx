@@ -104,14 +104,14 @@ export default function ReportPage({
   const steps = [...reportSections, "Remarks & other work", "Review report"];
   const eligible = state.tasks.filter(
     (t) =>
-      isOpenReportTask(t) &&
+      isOpenReportTask(t,date) &&
       (!t.ownerId || t.ownerId === employee.id) &&
       (!t.createdAt || istDate(new Date(t.createdAt)) <= date),
   );
   const submitted = Boolean(
     state.serverBacked && savedReports[date]?.state === "Submitted",
   );
-  const visibleReport = submitted ? draft : { ...draft, entries: openReportEntries(draft.entries, eligible) };
+  const visibleReport = submitted ? draft : { ...draft, entries: openReportEntries(draft.entries, eligible,date) };
   const selected = Object.entries(visibleReport.entries);
   const groups = reportGroups(visibleReport);
   useEffect(() => {
@@ -150,7 +150,7 @@ export default function ReportPage({
     setBusy(true);
     setError("");
     try {
-      if (submit && !selected.length && !draft.other.trim())
+      if (submit && !selected.length && !draft.operationalEntries?.length && !draft.other.trim())
         throw Error("Select a task or describe other work before submitting.");
       const record = {
         ...visibleReport,
@@ -275,10 +275,12 @@ export default function ReportPage({
         </aside>
         <div className="report-builder">
           {state.serverBacked&&<MembershipReportActivity date={date} employeeId={employee.id} disabled={submitted||busy} onInclude={items=>{
-            const lines=items.map(item=>`${item.recordTitle} / ${new Date(item.at).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",second:"2-digit"})}: ${item.title}. ${item.message}`).filter(line=>!draft.other.includes(line));
-            if(lines.length)patch({other:[draft.other,...lines].filter(Boolean).join("\n")});
+            const merged=new Map((draft.operationalEntries||[]).map(item=>[item.id,item]));
+            for(const item of items)merged.set(item.id,item);
+            patch({operationalEntries:[...merged.values()]});
           }}/>}
 
+          {!!draft.operationalEntries?.length&&<section className="report-activity-group"><h3>Included operational activity</h3>{draft.operationalEntries.map(item=><article key={item.id}><strong>{item.recordTitle}</strong><p>{item.title}: {item.message}</p>{!submitted&&<Button variant="outline" disabled={busy} onClick={()=>patch({operationalEntries:draft.operationalEntries.filter(entry=>entry.id!==item.id)})}>Remove activity</Button>}</article>)}</section>}
           {pendingDate && (
             <div role="alert" className="report-unsaved">
               <p>You have unsaved changes. Save before switching dates?</p>

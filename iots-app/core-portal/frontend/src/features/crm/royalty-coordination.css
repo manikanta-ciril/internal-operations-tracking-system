@@ -1,0 +1,17 @@
+/* Hallmark v2.0.0: app screen; CIRIL workspace tokens; accounts-based royalty tracking. */
+/* Critique: keep amounts legible, actions reachable and headings readable at narrow widths. */
+.crm-royalty-tracking { min-width:0; }
+.crm-royalty-tracking .crm-collections-heading { align-items:flex-start; flex-wrap:wrap; }
+.crm-royalty-tracking .crm-collections-heading > div { flex:1 1 280px; min-width:0; }
+.crm-royalty-tracking .crm-collections-heading h2 { margin:0 0 8px; text-wrap:balance; }
+.crm-royalty-tracking .crm-collections-heading p { max-width:65ch; margin:0; line-height:1.6; }
+.crm-royalty-tracking .crm-collections-heading > button { flex-shrink:0; }
+.crm-royalty-tracking .crm-collection-totals dd { text-align:right; font-variant-numeric:tabular-nums; }
+.crm-royalty-tracking .crm-fields { margin-block:24px; }
+.crm-royalty-tracking .crm-followup-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.crm-royalty-tracking .crm-entry-note { overflow-wrap:anywhere; line-height:1.65; }
+.crm-royalty-tracking :is(button,a,input,textarea,select):focus-visible { outline:2px solid var(--gold-ink); outline-offset:3px; }
+@media(max-width:650px) { .crm-royalty-tracking .crm-collections-heading { flex-direction:column; } .crm-royalty-tracking .crm-collections-heading > div { flex-basis:auto; } .crm-royalty-tracking .crm-collections-heading > button { width:100%; } }
+@media(prefers-reduced-motion:reduce) { .crm-royalty-tracking button { transition:none; } }
+
+.crm-royalty-tracking button:active:not(:disabled) { transform:translateY(1px); }

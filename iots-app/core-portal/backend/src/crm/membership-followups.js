@@ -10,12 +10,12 @@ function applyFollowup(record,body,user,employee){
  if(body.action==="assign"){
   requireThat(user.manage,"Only GM/SM may flag or assign membership follow-ups.",403);
   requireThat(employee,"Choose an employee with the Lead Manager role.");
-  requireThat(["Membership renewal","Payment due","Plan request"].includes(body.type),"Choose a follow-up purpose.");
+  requireThat(["Agreement signatures","Member name formatting","WhatsApp group addition","Welcome stationery"].includes(body.type),"Choose a follow-up purpose.");
   Object.assign(record,{assignedTo:employee.id,assignedName:employee.name,type:body.type,dueDate:date(body.dueDate),status:"Open",requestedBy:user.id,requestedName:user.name,requestNote:message});
  }else if(body.action==="update"){
   requireThat(user.lead&&record.assignedTo===user.id,"Only the assigned Lead Manager may record contact updates.",403);
   requireThat(!["Completed","Cancelled"].includes(record.status)&&record.assignedTo,"This follow-up is closed. Ask a manager to reopen it.",409);
-  requireThat(["Contacted","Awaiting payment","Plan requested","Callback requested","Payment reported"].includes(body.status),"Choose a contact outcome.");
+  requireThat(["Contacted","Awaiting signature","Awaiting member details","Callback requested","Ready for review"].includes(body.status),"Choose a contact outcome.");
   Object.assign(record,{status:body.status,dueDate:date(body.dueDate)});
  }else if(["complete","cancel"].includes(body.action)){
   requireThat(user.manage,"Only GM/SM may close membership follow-ups.",403);
@@ -48,6 +48,7 @@ function register(router,{pool}){
    let employee;
    if(body.action==="assign"){
     requireThat(user.manage,"Only GM/SM may assign follow-ups.",403);
+    await require("./membership-payment-gate").requirePaidMembership(connection,cycle.split("-")[0],cycle.split("-")[1]);
     const [[target]]=await connection.execute("SELECT e.id,e.name FROM employees e JOIN employee_roles er ON er.employee_id=e.id WHERE e.id=? AND er.role_code='lead-manager'",[typeof body.employeeId==="string"?body.employeeId:""]);employee=target;
    }
    const changed=applyFollowup(record,body,user,employee);

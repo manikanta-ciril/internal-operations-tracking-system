@@ -19,7 +19,7 @@ async function load(connection,record,user){
  const dates=range(record.values.financialYear,record.values.quarter),found=[];
  const snapshot=require('../crm/snapshot');let page=1,last=1;
  do{const result=await snapshot.readWithinSnapshot(connection,null,{...dates,page,per_page:100},user);last=result.meta.last_page;for(const lead of result.data){const row=reference(lead,record);if(row)found.push(row);}page++;}while(page<=last);
- const quarterLeads=[...new Map(found.map(item=>[item.id,item])).values()];requireThat(quarterLeads.length<=100,'More than 100 matching leads. Ask GM/SM to review a narrower reporting scope.');
+ const quarterLeads=[...new Map(found.map(item=>[item.id,item])).values()];
  return {quarterLeads,sourceScope:`${dates.from} to ${dates.to}. ${limited(user)?'Assigned CRM leads only; GM/SM must verify complete office coverage.':'Current CRM reporting scope.'} Exact giver/receiver office name matching; unmatched records are excluded.`};
 }
 module.exports={load,range,reference};

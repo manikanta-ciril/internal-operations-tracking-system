@@ -1,3 +1,5 @@
+> Superseded in part by [the complete-transcript correction](lead-manager-transcript-alignment-2026-12-10.md). Earlier financial approval and DBMS descriptions below document the previous implementation.
+
 ﻿# Lead workflow implementation — 9 December 2026
 
 ## Intent and boundaries

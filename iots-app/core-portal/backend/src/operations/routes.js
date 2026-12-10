@@ -73,7 +73,7 @@ module.exports=function register(router,{pool}){
     document=await files.store(body.document,record.id,body.category);context.document=document;
     if(['Property photo','Event photo'].includes(body.category))requireThat(document.mime.startsWith('image/'),'Attach a photograph for this category.');
     if(['Final report','Design output'].includes(body.category)&&record.values.reportProjectId)requireThat(document.mime==='application/pdf','The report design output must be a PDF.');
-    if(body.category==='Final report')requireThat(document.mime==='application/pdf','The final market report must be a PDF.');
+    if(body.category==='Final report'||body.category?.endsWith('final PDF'))requireThat(document.mime==='application/pdf','The final market report must be a PDF.');
    }
    if(body.action==='loadQuarter')Object.assign(context,await require('./quarter-leads').load(connection,record,user));
    if(body.distributionOfficeId)context.distributionOffice=await repository.office(connection,body.distributionOfficeId);

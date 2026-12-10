@@ -39,9 +39,10 @@ module.exports=function register(router,{pool}) {
       const end=new Date(prior.endDate+'T00:00:00Z');end.setUTCDate(end.getUTCDate()+1);
       requireThat(startDate===end.toISOString().slice(0,10)&&String(office.id)===String(prior.officeId),'Renewal must continue the same office agreement from its next annual renewal date.');
     }
+    const paymentCycleId=await require('./membership-payment-gate').requirePaidMembership(pool,office.id,startDate.slice(0,4));
     const id=body.eventId,record={officeId:String(office.id),officeName:office.name,reference:body.reference.trim(),startDate,endDate,dueDate:date(body.dueDate),assignedTo:employee.id,assignedName:employee.name,status:'Preparation',documents:[],history:[{id:randomUUID(),action:'assign',title:'Membership agreement assigned',actor:user.id,name:user.name,at:new Date().toISOString(),note:body.note.trim(),status:'Preparation',assignedTo:employee.id}]};
     let document;
-    record.workflowVersion=2;record.signatures={};
+    record.workflowVersion=2;record.signatures={};record.paymentCycleId=paymentCycleId;
     record.agreementType=body.previousAgreementId?'Renewal':body.agreementType||'New membership';record.preparedDate=date(body.preparedDate||businessToday());requireThat(record.preparedDate<=businessToday(),'Prepared date cannot be in the future.');
     if(body.previousAgreementId)record.previousAgreementId=body.previousAgreementId;
     try {

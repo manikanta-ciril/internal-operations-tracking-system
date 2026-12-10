@@ -10,7 +10,7 @@ await page.route("**/api/auth/crm/**",async route=>{
  if(route.request().method()==="POST"){
   const body=route.request().postDataJSON();assert(url.pathname.includes("membership-collections"));
   if(body.action==="expectation"){assert.equal(body.percentage,undefined);record={...record,expectedCents:Math.round(Number(body.amount)*100),expectedDate:body.date,revision:1};}
-  if(body.action==="receipt"){assert(body.file.data);record={...record,revision:2,receipts:[{id:body.id,status:"Pending",amountCents:50000,date:body.date,note:body.note,reference:body.reference,submittedName:"General Manager",submittedBy:"gm"}]};}
+  if(body.action==="accountsPayment"){record={...record,revision:2,receipts:[{id:body.id,status:"Approved",amountCents:50000,date:body.date,note:body.note,reference:body.reference,submittedName:"General Manager",submittedBy:"gm"}]};}
  }
  return route.fulfill({json:{record,permissions:{id:"gm",manage:true,chairman:false,lead:false}}});
 });
@@ -32,19 +32,19 @@ try{
  await page.getByLabel("Zone",{exact:true}).selectOption("South");assert.equal(await page.getByLabel("Location",{exact:true}).inputValue(),"");
  await page.getByRole("button",{name:"Clear filters",exact:true}).click();
  await page.getByRole("button",{name:"Open membership"}).first().click();
- await page.getByRole("button",{name:"Edit annual membership fee",exact:true}).click();
+ await page.getByRole("button",{name:"Edit annual fee",exact:true}).click();
  assert.equal(await page.getByLabel("Royalty (%)",{exact:true}).count(),0);
- await page.getByLabel("Annual membership fee (INR)").fill("1250.25");await page.getByLabel("Payment due date").fill("2026-11-30");await page.getByLabel("Reason for change").fill("Agreed annual membership fee");
- await page.getByRole("button",{name:"Apply changes"}).click();await page.getByRole("button",{name:"Save annual membership fee",exact:true}).click();
- await page.getByText("Changes saved.",{exact:true}).waitFor();assert.equal(record.expectedCents,125025);
- await page.getByRole("button",{name:"Record collection",exact:true}).click();
- await page.getByLabel("Amount received (INR)").fill("500");await page.getByLabel("Received date").fill("2026-11-19");await page.getByLabel("Payment reference").fill("BANK-2026-7");await page.getByLabel("Manager verification notes").fill("Annual fee proof verified");
- await page.locator('input[type="file"]').setInputFiles({name:"receipt.pdf",mimeType:"application/pdf",buffer:Buffer.from("%PDF-1.7 test")});await page.getByRole("button",{name:"Send to Chairman"}).click();await page.getByText("GM/SM verification recorded. Sent to the Chairman for final approval.",{exact:true}).waitFor();
- assert.equal(record.receipts[0].status,"Pending");
+ await page.getByLabel("Annual membership fee (INR)").fill("1250.25");await page.getByLabel("Payment due date").fill("2026-11-30");await page.getByLabel("Reason",{exact:true}).fill("Agreed annual membership fee");
+ await page.getByRole("button",{name:"Save changes",exact:true}).click();
+ await page.getByText("Membership fees saved.",{exact:true}).waitFor();assert.equal(record.expectedCents,125025);
+ await page.getByRole("button",{name:"Record accounts-verified payment",exact:true}).click();
+ await page.getByLabel("Amount verified (INR)").fill("500");await page.getByLabel("Received date").fill("2026-11-19");await page.getByLabel("Accounts statement / payment reference").fill("BANK-2026-7");await page.getByLabel("Accounts verification notes").fill("Annual fee proof verified");
+ await page.getByRole("button",{name:"Save changes",exact:true}).click();await page.locator('dialog').waitFor({state:'detached'});assert.equal(record.receipts[0].status,"Approved");
+
  fs.mkdirSync("test-results/crm-membership",{recursive:true});await page.screenshot({path:"test-results/crm-membership/office-desktop.png",fullPage:true});
  await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:"test-results/crm-membership/office-mobile.png",fullPage:true});
  await page.getByRole("button",{name:"Back to member offices"}).click();await page.getByRole("button",{name:"Open membership"}).first().waitFor();
  await page.getByRole("searchbox").fill("does-not-exist");await page.getByText("No offices match your filters.").waitFor();
  await page.getByRole("searchbox").fill("");assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:"test-results/crm-membership/directory-mobile.png",fullPage:true});await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:"test-results/crm-membership/directory-desktop.png",fullPage:true});
- assert.deepEqual(errors,[]);console.log("PASS: office directory, annual year, fee without royalty percentage, saved fee, proof-backed payment, pending approval, search and mobile layout.");
+ assert.deepEqual(errors,[]);console.log("PASS: office directory, annual year, fee without royalty percentage, saved fee, accounts-verified payment, search and mobile layout.");
 }finally{await browser.close();}

@@ -12,9 +12,9 @@ test("annual fees require GM, keep exact money, constrain due year and protect c
  assert.equal(record.audit[0].after.expectedDate,"2026-11-30");
  record.receipts.push({status:"Pending",amountCents:100000});
  assert.throws(()=>apply(record,{...command,amount:"999"},manager),{status:422});
- assert.throws(()=>apply(record,{action:"raise"},manager),{status:403});
+ assert.throws(()=>apply(record,{action:"raise"},manager),{status:400});
 });
-test("membership routes isolate annual cycles, roles, evidence and Chairman approvals",async()=>{
+test("membership routes isolate annual cycles and management-owned accounts verification",async()=>{
  const endpoints={},rows=new Map();let role="general-manager",user="gm";
  const execute=async(sql,args)=>{
   if(sql.includes("employee_roles"))return [[{role_code:role,name:user}]];
@@ -37,17 +37,10 @@ test("membership routes isolate annual cycles, roles, evidence and Chairman appr
  role="general-manager";
  let state=await call("post",{action:"expectation",revision:0,amount:"100",date:"2026-11-30",reason:"Annual agreement"});assert.equal(state.status,200);
  assert.equal((await call("get",{},"7-2027")).value.record.expectedCents,null);
- const receipt={action:"receipt",revision:1,id:crypto.randomUUID(),amount:"50",date:"2026-01-01",reference:"BANK-001",note:"Member fee received",file:{name:"proof.pdf",data:Buffer.from("%PDF-1.7 receipt").toString("base64")}};
- state=await call("post",receipt);assert.equal(state.status,200);const proof=state.value.record.receipts[0].evidence;
- try{
-  assert(proof.url.startsWith("/api/auth/crm/membership-collections/7-2026/evidence/"));
-  assert.equal((await call("post",receipt)).value.record.receipts.length,1);
-  assert.equal((await call("get",{},"7-2027",proof.id)).status,404);
-  role="chairman";user="chair";
-  const review={action:"review",revision:2,id:receipt.id,decision:"Approved",note:"Proof checked",confirmation:"i checked and approve this proof"};
-  assert.equal((await call("post",review)).status,422);
-  const preview=await call("get",{},"7-2026",proof.id);assert(Buffer.isBuffer(preview.value));
-  assert.equal((await call("post",{...review,previewToken:preview.headers["X-Proof-Preview"]})).value.record.receipts[0].status,"Approved");
-  role="it-system-analyst";assert.equal((await call("get",{},"7-2026",proof.id)).status,403);
- }finally{await evidence.removeEvidence(proof.id);}
+ const receipt={action:'accountsPayment',revision:1,id:crypto.randomUUID(),amount:'50',date:'2026-01-01',reference:'Kolkata statement',note:'Member fee verified against accounts'};
+ state=await call('post',receipt);assert.equal(state.status,200);assert.equal(state.value.record.receipts[0].status,'Approved');
+ assert.equal((await call('post',receipt)).value.record.receipts.length,1);
+ role='chairman';user='chair';assert.equal((await call('post',{action:'review',revision:2,id:receipt.id,decision:'Approved',note:'Proof checked'})).status,403);
+ role='lead-manager';user='lead';assert.equal((await call('post',{...receipt,revision:2,id:crypto.randomUUID()})).status,403);
+ role='it-system-analyst';assert.equal((await call('get')).status,403);
 });

@@ -1,16 +1,16 @@
 const {test}=require("node:test"),assert=require("node:assert/strict"),{randomUUID}=require("node:crypto");
 const {applyFollowup,authorize}=require("../src/crm/membership-followups");
 const manager={id:"gm",name:"GM",manage:true},lead={id:"lm",name:"LM",lead:true},employee={id:"lm",name:"LM"};
-const assign=()=>({id:randomUUID(),action:"assign",employeeId:"lm",type:"Payment due",dueDate:"2026-11-25",note:"Contact member about renewal payment"});
+const assign=()=>({id:randomUUID(),action:"assign",employeeId:"lm",type:"Agreement signatures",dueDate:"2026-11-25",note:"Contact member about renewal payment"});
 test("GM/SM assignment, Lead Manager outcomes and manager closure preserve history and never approve money",()=>{
  const record={history:[]},command=assign();
  assert.throws(()=>applyFollowup(record,command,lead,employee),{status:403});
  assert.throws(()=>applyFollowup(record,command,manager,null),{status:422});
  applyFollowup(record,command,manager,employee);assert.equal(record.status,"Open");
  assert.equal(applyFollowup(record,command,manager,employee),false);assert.equal(record.history.length,1);
- const update={id:randomUUID(),action:"update",status:"Payment reported",dueDate:"2026-11-26",note:"Member reported a payment; receipt needs verification"};
+ const update={id:randomUUID(),action:"update",status:"Awaiting signature",dueDate:"2026-11-26",note:"Member reported a payment; receipt needs verification"};
  assert.throws(()=>applyFollowup(record,update,{id:"other",lead:true}),{status:403});
- applyFollowup(record,update,lead);assert.equal(record.status,"Payment reported");assert.equal(record.receipts,undefined);assert.equal(record.approvedCents,undefined);
+ applyFollowup(record,update,lead);assert.equal(record.status,"Awaiting signature");assert.equal(record.receipts,undefined);assert.equal(record.approvedCents,undefined);
  assert.throws(()=>applyFollowup(record,{...update,id:randomUUID(),action:"complete"},lead),{status:403});
  applyFollowup(record,{...update,id:randomUUID(),action:"complete"},manager);assert.equal(record.status,"Completed");
  assert.throws(()=>applyFollowup(record,{...update,id:randomUUID()},lead),{status:409});

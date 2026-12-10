@@ -37,5 +37,10 @@ module.exports = function memberWorkflows(definitions, {field, select, type, req
     categories:['DBMS agreement draft','Signed DBMS agreement','Information pack','Access confirmation'],
     reviews:['Agreement pending'],exceptions:['Not interested','Deferred'],finalStages:['Archived','Not interested','Deferred'],
   }));
-  definitions['dbms-subscriptions'].description='Open a member office to record introduction, interest, agreement, subscription payments and renewals.';
+  replace('dbms-subscriptions','coordination',type('DBMS interest coordination',['Open','Closed'],[],{
+    compact:true,officeRequired:true,
+    fields:[select('interest','Member interest',['Interested','Not interested'],required),field('discussionDate','Discussed on','date',required),field('remarks','Remarks','textarea',required)],
+    categories:['Communication evidence'],finalStages:['Closed'],
+  }));
+  definitions['dbms-subscriptions'].description='Record member interest in the CIRIL property database, discussion, follow-up date and remarks.';
 };

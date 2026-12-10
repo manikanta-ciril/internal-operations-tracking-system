@@ -80,3 +80,8 @@
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 }
+
+.plans-operational-schedule { padding-top:16px; border-top:1px solid var(--line); margin-top:16px; }
+.plans-operational-schedule h4 { margin:0 0 12px; }
+.plans-operational-schedule p { margin:12px 0; }
+.plans-operational-schedule small { display:block; color:var(--muted); margin-top:4px; }

@@ -41,7 +41,7 @@ export default function WorkspaceRoutes() {
   if(path === "/my-actions")return <AssignedWorkGrid/>;
   if(path==='/crm/overview')return <Suspense fallback={<PageLoading/>}><OperationsHub/></Suspense>;
   if(['/operations/calendar','/operations/reports'].includes(path))return <Suspense fallback={<PageLoading/>}><OperationsHub key={path} view={path.endsWith('/calendar')?'calendar':'reports'}/></Suspense>;
-  if(/^\/crm\/offices-directory\/\d+$/.test(path))return <Suspense fallback={<PageLoading/>}><OfficeWorkspace key={path}/></Suspense>;
+  if(/^\/crm\/offices-directory\/[a-zA-Z0-9_-]+$/.test(path))return <Suspense fallback={<PageLoading/>}><OfficeWorkspace key={path}/></Suspense>;
   if(matchOperation(path))return <Suspense fallback={<PageLoading/>}><OperationsPage key={path}/></Suspense>;
   if (/^\/crm\/membership-agreements(?:\/|$)/.test(path) && (capabilities.manage || capabilities.oversight || user.activeRole === 'lead-manager'))
     return <Suspense fallback={<PageLoading />}><MembershipAgreements /></Suspense>;
@@ -73,6 +73,7 @@ export default function WorkspaceRoutes() {
       </Suspense>
     );
   if (path === "/") {
+    if(["lead-manager","general-manager","senior-manager","chairman"].includes(user.activeRole))return <Suspense fallback={<PageLoading/>}><OperationsHub/></Suspense>;
     const Dashboard = dashboardComponents[user.activeRole];
     return Dashboard ? (
       <>

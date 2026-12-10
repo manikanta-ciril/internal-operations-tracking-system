@@ -42,9 +42,10 @@ async function validateLinks(pool,record,user,previous){
   if(record.module==='design-work'&&field.key==='reportProjectId'&&!previous){const parent=await read(pool,value);requireThat(parent.type==='annualCycle'&&parent.approvedStages?.['Content review'],'GM/SM must approve source content before Designer assignment.');}
   if(field.type==='employee'){
    const [roles]=await pool.execute('SELECT role_code FROM employee_roles WHERE employee_id=?',[Number(value)]);
-   requireThat(roles.some(row=>field.roles.includes(row.role_code)),`Choose an eligible ${field.label}.`);
+   requireThat(roles.some(row=>!field.roles||field.roles.includes(row.role_code)),`Choose an eligible ${field.label}.`);
   }
   if(field.type==='leads'){
+   if(previous&&JSON.stringify(value)===JSON.stringify(previous.values[field.key]))continue;
    if(!user.lead&&!user.manage&&!user.chairman){requireThat(JSON.stringify(value)===JSON.stringify(previous?.values?.[field.key]),'Only CRM-authorised employees may change linked leads.',403);continue;}
    record.leadReferences=[];
    for(const id of value){
@@ -56,6 +57,7 @@ async function validateLinks(pool,record,user,previous){
 }
 async function validateProgress(pool,record,body,user){
  if(body.action!=='advance')return;
+ if(record.module==='membership-expansion'&&body.nextStage==='Onboarding'){requireThat(record.values.memberOfficeId,'Create and link the member office before onboarding.');await require('../crm/membership-payment-gate').requirePaidMembership(pool,record.values.memberOfficeId,require('./policy').today().slice(0,4));}
  if(record.type==='annualCycle')await require('./report-production').validateProgress(pool,record,body);
  if(record.type==='intake'&&body.nextStage==='Uploaded'){requireThat(record.values.publishedDate<=policy.today(),'Upload date cannot be in the future.');const url=new URL(record.values.portalUrl);requireThat(url.protocol==='https:'&&url.hostname==='officespace.ciril.in','Enter the actual officespace.ciril.in publication URL.');}
  if(record.type==='forwarding'&&body.nextStage==='Forwarded')requireThat(record.officeId,'Choose the receiving member office before forwarding.');
@@ -86,7 +88,7 @@ async function resources(pool,user,records){
  const [allOffices]=await pool.execute('SELECT id,name,zone,location FROM member_offices WHERE active=TRUE ORDER BY name');
  const [allEmployees]=await pool.execute("SELECT e.id,e.name,GROUP_CONCAT(r.role_code) AS role_codes FROM employees e JOIN employee_roles r ON r.employee_id=e.id GROUP BY e.id,e.name ORDER BY e.name");
  for(const person of allEmployees)person.roles=String(person.role_codes||person.role||'').split(',');
- const allowedOffices=new Set(records.map(record=>String(record.officeId)));
+ const allowedOffices=new Set(records.flatMap(record=>[String(record.officeId),...(record.values.expectedOfficeIds||[]).map(String)]));
  return {modules:definitions,creatableTypes:Object.fromEntries(Object.entries(definitions).map(([key,def])=>[key,Object.keys(def.types).filter(type=>!def.types[type].legacy&&policy.canCreate({module:key,type},user))])),verticals:require('./definitions').verticals,offices:user.lead||user.manage||user.chairman?allOffices:allOffices.filter(item=>allowedOffices.has(String(item.id))),employees:allEmployees,permissions:user};
 }
 module.exports={parse,actor,owner,office,read,list,resources,validateLinks,validateProgress};

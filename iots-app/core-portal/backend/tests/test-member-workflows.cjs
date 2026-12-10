@@ -21,20 +21,16 @@ test('manual listing logs validate the published portal; enquiries allow externa
  assert.throws(()=>create('listings','posted',{...values,portalUrl:'https://example.test/fake'}));
  assert.equal(create('enquiries','conversation',{clientType:'External client',clientName:'Client representative',clientContact:'client@example.test',callDate:today,channel:'Call',requirement:'Office space',outcome:'Call completed'}).stage,'Open');
 });
-test('DBMS fee, returns and three-role receipt approval reuse the protected collection policy',()=>{
+test('legacy DBMS finance remains management-owned without Chairman approval',()=>{
  const ledger={periodStart:'2026-04-01',periodEnd:'2027-03-31',expectedCents:null,receipts:[],audit:[]};
  assert.throws(()=>payments.apply(ledger,{action:'expectation',amount:'10000',date:today,reason:'Annual subscription'},lead),{status:403});
  payments.apply(ledger,{action:'expectation',amount:'10000',date:today,reason:'Annual subscription'},manager);
- const id=randomUUID();payments.apply(ledger,{action:'raise',id,amount:'6000',date:today,hasProof:false,note:'Member reported payment',communication:'Confirmed with member'},lead);
- assert.equal(ledger.receipts[0].status,'Manager review');
- payments.apply(ledger,{action:'return',id,note:'Confirm payment reference'},manager);
- payments.apply(ledger,{action:'resubmit',id,note:'Reference confirmed with member'},lead);
- payments.apply(ledger,{action:'forward',id,reference:'DBMS-2026-001',note:'Verified bank proof',evidence:{id:randomUUID(),name:'proof.pdf',url:'/proof'}},manager);
- assert.throws(()=>payments.apply(ledger,{action:'review',id,decision:'Approved',note:'Review done'},lead),{status:403});
- assert.throws(()=>payments.apply(ledger,{action:'review',id,decision:'Approved',note:'Review done'},chairman));
- payments.apply(ledger,{action:'review',id,decision:'Approved',note:'Reviewed bank proof',previewVerified:true,confirmation:'i checked and approve this proof'},chairman);
- assert.equal(ledger.receipts[0].status,'Approved');assert.equal(ledger.expectedCents-ledger.receipts[0].amountCents,400000);
+ const command={action:'accountsPayment',id:randomUUID(),amount:'6000',date:today,note:'Verified against accounts statement',reference:'Kolkata-November'};
+ assert.throws(()=>payments.apply(ledger,command,lead),{status:403});
+ assert.throws(()=>payments.apply(ledger,command,chairman),{status:403});
+ payments.apply(ledger,command,manager);assert.equal(ledger.receipts[0].status,'Approved');assert.equal(ledger.expectedCents-ledger.receipts[0].amountCents,400000);
 });
+
 test('DBMS source authorization, current ledger and activation require approved payment',async()=>{
  const app=harness(),created=await app.request('POST','/api/auth/operations/records',3,{eventId:randomUUID(),module:'dbms-subscriptions',type:'subscription',title:'Annual DBMS',officeId:'1001',dueDate:today,values:{subscriptionStart:'2026-04-01',subscriptionEnd:'2027-03-31'},note:'Coordinate office introduction'});
  assert.equal(created.statusCode,201);const id=created.body.id;

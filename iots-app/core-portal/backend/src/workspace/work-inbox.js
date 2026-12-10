@@ -16,7 +16,7 @@ function buildEvents({source,title,path,events,actor,audience=true,assignedTo}){
   const target=event.assignedTo??event.ownerId??event.changes?.find?.(change=>change.field==='ownerId')?.after??assignedTo;
   const assignment=event===latestAssignment&&(['assign','reassign'].includes(event.action)||event.action==='create'&&source.startsWith('operation:'))&&same(target,actor.id)&&(assignedTo===undefined||same(assignedTo,actor.id));
   const approved=actor.lead&&event.approvalFor&&same(event.approvalFor,actor.id)&&(event.action==='chairApprove'||event.action==='chairmanApprove'&&event.finalApproval!==false||event.action==='review'&&event.collection?.status==='Approved');
-  return [{id:eventKey,source,action:event.action,popupReason:assignment?'assignment':approved?'chairman-approval':null,title:event.title||labels[event.action]||"Work updated",recordTitle:title,path,at:event.at,actor:employee,actorName:event.name||event.actorName||event.by||"Work coordinator",message:[event.note||event.reason||event.detail||'Open the record to review the latest update.',event.recordDetails?event.recordDetails.office+' / '+Object.entries(event.recordDetails.values).filter(([,value])=>typeof value==='string'&&value).map(([field,value])=>`${field}: ${value}`).join(' / '):'',event.collection?.amountCents?new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(event.collection.amountCents/100):''].filter(Boolean).join(' ? '),own:same(employee,actor.id)}];
+  return [{id:eventKey,source,action:event.action,popupReason:assignment?'assignment':approved?'chairman-approval':null,title:event.title||labels[event.action]||"Work updated",recordTitle:title,path,at:event.at,actor:employee,actorName:event.name||event.actorName||event.by||"Work coordinator",message:[event.note||event.reason||event.detail||'Open the record to review the latest update.',event.recordDetails?event.recordDetails.office+' / '+Object.entries(event.recordDetails.values).filter(([,value])=>typeof value==='string'&&value).map(([field,value])=>`${field}: ${value}`).join(' / '):'',event.collection?.amountCents?new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(event.collection.amountCents/100):''].filter(Boolean).join(' / '),own:same(employee,actor.id)}];
  });
 }
 async function actorFor(pool,id){
@@ -35,7 +35,7 @@ async function readInbox(pool,actor){
   const mine=record.review==='GM/SM'?actor.manage:record.review==='Chairman'?actor.chairman:record.review==='Coordinator'?actor.coordinate&&same(record.values.reviewerId,actor.id):record.hold?actor.manage:record.type==='annualCycle'&&record.stage==='Design coordination'?actor.coordinate&&same(record.values.coordinatorId,actor.id):record.module==='membership-expansion'&&['GM/SM discussion','Onboarding'].includes(record.stage)?actor.manage:same(record.ownerId,actor.id);
   const directoryRecord=['vendor','clientProfile'].includes(record.type);
   if(record.type==='annualCycle'&&record.stage==='Design coordination'&&mine&&!record.designTaskId){const handoff=[...record.events].reverse().find(event=>event.action==='approve'&&event.stage==='Content review');if(handoff)events.push(...buildEvents({source:`operation-handoff:${row.id}`,title,path,events:[{...handoff,action:'assign',assignedTo:actor.id,ownerId:actor.id}],actor,assignedTo:actor.id}));}
-  if(!operationsPolicy.isClosed(record)&&(!directoryRecord||record.followup)&&(mine||same(record.ownerId,actor.id)))items.push({id:`operation:${row.id}`,kind:'Operational work',title,path,status:record.returnReason?'Changes requested':record.review&&!mine?'In review':'Open',dueDate:record.dueDate,assignedAt:record.createdAt,nextAction:record.followup?.nextAction||(record.review?`Review ${record.stage}`:`Progress ${record.stage}`),instructions:record.returnReason||record.events.at(-1)?.note,owner:mine?'You':operationsPolicy.currentOwner(record)});
+  if(!operationsPolicy.isClosed(record)&&(!directoryRecord||record.followup)&&(mine||same(record.ownerId,actor.id)))items.push({id:`operation:${row.id}`,kind:'Operational work',title,path,status:record.returnReason?'Changes requested':record.review&&!mine?'In review':'Open',dueDate:record.dueDate,calendarDate:record.values?.eventDate||record.values?.meetingDate||record.dueDate,assignedAt:record.createdAt,nextAction:record.followup?.nextAction||(record.review?`Review ${record.stage}`:`Progress ${record.stage}`),instructions:record.returnReason||record.events.at(-1)?.note,owner:mine?'You':operationsPolicy.currentOwner(record)});
   events.push(...buildEvents({source:`operation:${row.id}`,title,path,events:record.events.map(event=>({...event,approvalFor:event.ownerId})),actor,assignedTo:operationsPolicy.isClosed(record)?null:record.ownerId}));
  }
  if(actor.lead||actor.manage||actor.chairman){
@@ -50,12 +50,12 @@ async function readInbox(pool,actor){
    const source=operationRows.find(item=>item.id===row.lead_id);if(!source)continue;
    const subscription=parse(source.payload);if(!operationsPolicy.canRead(subscription,actor))continue;
    const ledger=parse(row.payload),path=`/crm/dbms-subscriptions/${row.lead_id}`,title=`${subscription.officeName} / DBMS subscription`;
-   events.push(...buildEvents({source:`dbms:${row.lead_id}`,title,path,events:ledger.audit.map(event=>({...event,approvalFor:ledger.receipts.find(receipt=>receipt.id===event.receiptId)?.submittedBy})),actor}));
+   events.push(...buildEvents({source:`dbms:${row.lead_id}`,title,path,events:ledger.audit.map(event=>({...event,approvalFor:null})),actor}));
    for(const receipt of ledger.receipts||[]){
     const returned=receipt.status==='Changes requested'&&receipt.returnTo==='Lead Manager';
-    const mine=actor.chairman?receipt.status==='Pending':actor.manage?receipt.status==='Manager review'||receipt.status==='Changes requested'&&!returned:returned&&same(receipt.submittedBy,actor.id);
+    const mine=actor.manage&&['Manager review','Pending','Changes requested'].includes(receipt.status);
     const waiting=actor.lead&&same(receipt.submittedBy,actor.id)&&['Manager review','Pending'].includes(receipt.status);
-    if(mine||waiting)items.push({id:`dbms:${row.lead_id}:${receipt.id}`,kind:'DBMS payment',title,path,status:receipt.status,owner:mine?'You':receipt.status==='Pending'?'Chairman':'GM/SM',dueDate:null,nextAction:waiting?'Await payment review':returned?'Correct subscription payment update':'Review subscription payment proof'});
+    if(mine||waiting)items.push({id:`dbms:${row.lead_id}:${receipt.id}`,kind:'DBMS payment',title,path,status:receipt.status,owner:mine?'You':'GM/SM',dueDate:null,nextAction:waiting?'Await accounts verification':'Verify earlier update against accounts statement'});
    }
   }
  }
@@ -75,7 +75,7 @@ async function readInbox(pool,actor){
    const owner=agreementPolicy.owner(record);
    const mine=owner==='Chairman'?actor.chairman:owner==='GM/SM'?actor.manage:same(record.assignedTo,actor.id)&&!agreementPolicy.final.has(record.status);
    const assigned=same(record.assignedTo,actor.id)&&!agreementPolicy.final.has(record.status);
-   if(mine||assigned)items.push({id:`agreement:${row.id}`,kind:mine&&!assigned?'Agreement review':'Membership agreement',title,path,status:!mine?'In review':['Returned for correction','Signed copy correction'].includes(record.status)?'Changes requested':record.status,dueDate:record.dueDate,assignedAt:record.history[0]?.at,nextAction:!mine?`Await ${owner}: ${record.status}`:record.status==='Returned for correction'?'Correct the agreement document':`Progress agreement: ${record.status}`,instructions:record.history.at(-1)?.note,owner:mine?'You':owner});
+   if(mine||assigned)items.push({id:`agreement:${row.id}`,kind:mine&&!assigned?'Agreement review':'Membership agreement',title,path,status:!mine?'In review':['Returned for correction','Signed copy correction'].includes(record.status)?'Changes requested':record.status,dueDate:record.dueDate,calendarDate:record.values?.eventDate||record.values?.meetingDate||record.dueDate,assignedAt:record.history[0]?.at,nextAction:!mine?`Await ${owner}: ${record.status}`:record.status==='Returned for correction'?'Correct the agreement document':`Progress agreement: ${record.status}`,instructions:record.history.at(-1)?.note,owner:mine?'You':owner});
    events.push(...buildEvents({source:`agreement:${row.id}`,title,path,events:record.history.map(event=>({...event,action:record.workflowVersion===2&&event.action==='handoffSignatures'?'assign':record.workflowVersion===2&&event.action==='assign'&&event.status==='Preparation'?'create':event.action,approvalFor:event.assignedTo,finalApproval:['Ready to send','Fully signed'].includes(event.status)})),actor,assignedTo:agreementPolicy.final.has(record.status)?null:record.assignedTo}));
   }
   const [memberships]=await pool.execute("SELECT f.cycle_id,f.payload,o.name FROM membership_followups f JOIN member_offices o ON o.id=SUBSTRING_INDEX(f.cycle_id,'-',1)");
@@ -120,21 +120,13 @@ async function readInbox(pool,actor){
    const [rows]=await pool.execute(`SELECT lead_id,payload FROM ${table}`);
    for(const row of rows){
     if(!actor.manage&&!actor.chairman&&!(membership?visibleCycles.has(row.lead_id):leadIds.has(String(row.lead_id))))continue;
-    const pendingRecord=parse(row.payload);
-    const assignedItem=items.find(item=>item.id===(membership?`membership:${row.lead_id}`:`lead:${row.lead_id}`));
-    if(assignedItem&&!closed(assignedItem.status)&&!actor.manage&&!actor.chairman){
-     const returned=(pendingRecord.receipts||[]).find(receipt=>receipt.status==="Changes requested"&&receipt.returnTo==="Lead Manager");
-     const pending=(pendingRecord.receipts||[]).find(receipt=>["Manager review","Pending"].includes(receipt.status));
-     if(returned)Object.assign(assignedItem,{status:"Changes requested",nextAction:"Correct and resubmit payment update"});
-     else if(pending)Object.assign(assignedItem,{status:"In review",owner:pending.status==="Manager review"?"GM/SM":"Chairman",nextAction:pending.status==="Manager review"?"Await GM/SM verification":"Await Chairman approval"});
-    }
     const record=parse(row.payload),path=membership?`/crm/member-offices/${row.lead_id.replace("-","/")}`:`/crm/leads/${row.lead_id}`;
     const title=membership?`${officeNames.get(row.lead_id)||"Member office"} / ${row.lead_id.split("-")[1]}`:`Lead ${row.lead_id}`;
-    events.push(...buildEvents({source:`${table}:${row.lead_id}`,title,path,events:record.audit.map(event=>({...event,approvalFor:record.receipts.find(receipt=>receipt.id===event.receiptId)?.submittedBy})),actor}));
+    events.push(...buildEvents({source:`${table}:${row.lead_id}`,title,path,events:record.audit.map(event=>({...event,approvalFor:null})),actor}));
     for(const receipt of record.receipts||[]){
      const returnedToLead=receipt.status==="Changes requested"&&receipt.returnTo==="Lead Manager";
-     const needsActor=actor.chairman?receipt.status==="Pending":actor.manage?["Manager review","Changes requested"].includes(receipt.status)&&!returnedToLead:returnedToLead&&same(receipt.submittedBy,actor.id);
-     if(needsActor)items.push({id:`${table}:${row.lead_id}:${receipt.id}`,kind:membership?"Membership review":"Royalty review",title,path,status:receipt.status,dueDate:null,nextAction:actor.chairman?"Review payment proof and record decision":returnedToLead?"Correct and resubmit payment update":"Verify payment details and proof",owner:"You"});
+     const needsActor=actor.manage&&["Manager review","Pending","Changes requested"].includes(receipt.status);
+     if(needsActor&&actor.manage)items.push({id:`${table}:${row.lead_id}:${receipt.id}`,kind:membership?"Membership review":"Royalty review",title,path,status:receipt.status,dueDate:null,nextAction:"Verify earlier update against accounts statement",owner:"You"});
     }
    }
   }

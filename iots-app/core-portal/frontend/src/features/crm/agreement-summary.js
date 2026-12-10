@@ -1,7 +1,7 @@
 const groups = [
-  ['In preparation', ['Preparation', 'Returned for correction', 'Ready to send', 'Signed copy correction']],
+  ['In preparation', ['Preparation', 'Returned for correction', 'Signed copy correction']],
   ['Awaiting review', ['Internal review', 'Signed copy under review', 'Legal review', 'Chairman decision', 'On hold']],
-  ['Awaiting signatures', ['Awaiting signature', 'Partially signed']],
+  ['Awaiting signatures', ['Ready to send', 'Awaiting signature', 'Partially signed']],
   ['Fully signed', ['Fully signed']],
 ];
 export function agreementSummary(records) {

@@ -14,7 +14,7 @@ for(const [module,definition] of Object.entries(definitions))for(const type of O
    if(record.review==='Chairman')policy.apply(record,command('chairApprove'),chairman);else{policy.apply(record,command('approve'),record.review==='Coordinator'?coordinator:manager);if(record.review==='Chairman')policy.apply(record,command('chairApprove'),chairman);}
   }
   const next=policy.nextStages(record)[0];if(record.followup&&policy.schema(record).finalStages.includes(next)){assert.throws(()=>policy.apply(record,command('advance',{nextStage:next}),worker));policy.apply(record,command('resolveFollowup'),worker);}assert(next,`No progression from ${record.stage}`);
-  policy.apply(record,command('advance',{nextStage:next}),module==='membership-expansion'&&['GM/SM discussion','Onboarding'].includes(record.stage)?manager:worker);
+  policy.apply(record,command('advance',{nextStage:next}),module==='membership-expansion'&&['GM/SM discussion','Onboarding'].includes(record.stage)||record.type==='annualCycle'&&['Vendor draft','Vendor draft review'].includes(record.stage)?manager:worker);
  }
  assert(policy.isClosed(record));assert(record.completedAt);assert(record.events.length);assert.equal(policy.currentOwner(record),'Completed');
 });
