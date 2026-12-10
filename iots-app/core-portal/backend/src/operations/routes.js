@@ -5,6 +5,17 @@ const {definitions}=require('./definitions');
 const {requireThat}=require('../crm/collection-policy');
 const base='/api/auth/operations';
 async function insert(connection,id,record){await connection.execute('INSERT INTO operations_records(id,module_key,owner_id,created_by,office_id,payload,dedupe_key) VALUES (?,?,?,?,?,?,?)',[id,record.module,record.ownerId,record.createdBy,record.officeId,JSON.stringify(record),policy.dedupeKey(record)]);}
+async function syncAnnualInputs(connection,record,user,owner){
+ const [rows]=await connection.execute("SELECT payload FROM operations_records WHERE module_key='market-reports'");
+ const officesWithInputs=new Set(rows.map(row=>repository.parse(row.payload)).filter(input=>input.type==='annualInput'&&input.values.reportProjectId===record.id).map(input=>String(input.officeId)));
+ for(const officeId of record.values.expectedOfficeIds){
+  if(officesWithInputs.has(String(officeId)))continue;
+  const member=await repository.office(connection,officeId),id=randomUUID();
+  const child=policy.create({module:'market-reports',type:'annualInput',title:`${member.name}: ${record.title}`.slice(0,300),dueDate:record.dueDate,values:{reportProjectId:record.id}},user,owner,member);child.id=id;
+  policy.event(child,{eventId:randomUUID(),action:'create',note:'Prepare the member input request for the annual report; record the actual request date when sent.'},user);
+  await insert(connection,id,child);
+ }
+}
 module.exports=function register(router,{pool}){
  require('./dbms-payments')(router,{pool});
  require('./presentation-demo')(router,{pool});
@@ -31,11 +42,7 @@ module.exports=function register(router,{pool}){
    policy.event(record,{...body,action:'create',eventTitle:`${definitions[record.module].title}: new work assigned`},user);
    await insert(connection,record.id,record);
    if(record.module==='market-reports'&&record.type==='annualCycle'){
-    for(const officeId of record.values.expectedOfficeIds){
-     const member=await repository.office(connection,officeId),id=randomUUID();
-     const child=policy.create({module:'market-reports',type:'annualInput',title:`${member.name}: ${record.title}`.slice(0,300),dueDate:record.dueDate,values:{reportProjectId:record.id}},user,owner,member);child.id=id;
-     policy.event(child,{eventId:randomUUID(),action:'create',note:'Prepare the member input request for the annual report; record the actual request date when sent.'},user);await insert(connection,id,child);
-    }
+    await syncAnnualInputs(connection,record,user,owner);
    }
    if(record.module==='market-reports'&&record.type==='project'){
     for(const officeId of record.values.expectedOfficeIds||[]){
@@ -81,6 +88,7 @@ module.exports=function register(router,{pool}){
    const changed=policy.apply(record,body,user,context);
    if(changed){
     await repository.validateLinks(connection,record,user,previous);
+    if(body.action==='edit'&&record.module==='market-reports'&&record.type==='annualCycle')await syncAnnualInputs(connection,record,user,await repository.owner(connection,record.ownerId));
     if(body.action==='assign'&&record.module==='design-work'&&record.values.reportProjectId){
      const parent=await repository.read(connection,record.values.reportProjectId,true);
      if(parent.designTaskId===record.id){

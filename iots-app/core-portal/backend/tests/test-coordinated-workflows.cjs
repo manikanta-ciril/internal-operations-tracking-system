@@ -92,3 +92,33 @@ test('audit timing stays explicitly configurable without inferred recurring assi
   assert(frequency.options.includes('Manual'));assert(def.fields.some(field=>field.key==='nextAuditDate'));
  }
 });
+
+test('editing annual report offices creates only missing inputs and preserves removed office history',async()=>{
+ const app=harness(),body={...command('create'),module:'market-reports',type:'annualCycle',title:'Office scope changes',values:{reportYear:'2026',minimumRule:'Policy not confirmed',expectedOfficeIds:['1001'],coordinatorId:'6'}};
+ const created=await app.request('POST','/api/auth/operations/records',3,body),id=created.body.id;
+ assert.equal(created.statusCode,201);
+ const original=[...app.state.records.values()].find(row=>row.payload.type==='annualInput');
+ for(const offices of [['1001','1002'],['1002'],['1001','1002']]){
+  const row=app.state.records.get(id);
+  const result=await app.request('POST','/api/auth/operations/records/'+id,3,{...command('edit'),revision:row.revision,title:row.payload.title,values:{...row.payload.values,expectedOfficeIds:offices}});
+  assert.equal(result.statusCode,200,JSON.stringify(result.body));
+ }
+ const inputs=[...app.state.records.values()].filter(row=>row.payload.type==='annualInput');
+ assert.equal(inputs.length,2);assert(inputs.some(row=>row.id===original.id));
+ assert(inputs.every(row=>row.payload.stage==='To request'));
+});
+
+test('report cannot adopt or advance with design from an earlier content approval',async()=>{
+ const production=require('../src/operations/report-production'),r=report();
+ r.stage='Design coordination';r.approvedStages['Content review']={at:'2026-11-01T10:00:00.000Z',actor:2,documentIds:['content-v1']};
+ const task={id:randomUUID(),module:'design-work',stage:'Completed',values:{reportProjectId:r.id},createdAt:'2026-11-01T11:00:00.000Z',sourceContentApproval:JSON.stringify(['2026-11-01T10:00:00.000Z',2,['content-v1']]),documents:[{id:'design-v1',category:'Design output',mime:'application/pdf'}]};
+ r.designTaskId=task.id;
+ const repository={read:async()=>task},pool={execute:async()=>[[{payload:task}]]};
+ assert.equal((await production.designContext(pool,r,{action:'adoptDesign'},lead,repository)).document.id,'design-v1');
+ await production.validateProgress(pool,r,{nextStage:'Draft review'});
+ r.approvedStages['Content review']={at:'2026-11-02T10:00:00.000Z',actor:2,documentIds:['content-v1','content-v2']};
+ await assert.rejects(()=>production.designContext(pool,r,{action:'adoptDesign'},lead,repository),/content changed/);
+ await assert.rejects(()=>production.validateProgress(pool,r,{nextStage:'Draft review'}),/content changed/);
+ delete task.sourceContentApproval;
+ await assert.rejects(()=>production.designContext(pool,r,{action:'adoptDesign'},lead,repository),/content changed/);
+});

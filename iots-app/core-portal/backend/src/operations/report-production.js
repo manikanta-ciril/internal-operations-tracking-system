@@ -3,6 +3,18 @@ const policy=require('./policy');
 const {requireThat}=require('../crm/collection-policy');
 const quantities=require('./report-quantities');
 const parse=value=>typeof value==='string'?JSON.parse(value):value;
+function contentApprovalKey(record){
+ const approval=record.approvedStages?.['Content review'];
+ return approval?JSON.stringify([approval.at,approval.actor,[...(approval.documentIds||[])].sort()]):null;
+}
+function requireCurrentDesign(record,task){
+ requireThat(task&&task.module==='design-work'&&task.values.reportProjectId===record.id&&task.stage==='Completed','Complete Coordinator review of the design output before report review.');
+ const approval=record.approvedStages?.['Content review'];
+ const matches=task.sourceContentApproval
+  ?task.sourceContentApproval===contentApprovalKey(record)
+  :approval&&Date.parse(task.createdAt)>=Date.parse(approval.at);
+ requireThat(matches,'The content changed after this design was assigned. Assign and review a new design using the current approved content.');
+}
 async function validateProgress(pool,record,body){
  if(record.stage==='Inputs requested'){
   const [rows]=await pool.execute("SELECT payload FROM operations_records WHERE module_key='market-reports'");
@@ -12,7 +24,7 @@ async function validateProgress(pool,record,body){
  if(record.stage==='Design coordination'){
   requireThat(record.designTaskId,'Coordinator must assign the source-linked design work.');
   const [[row]]=await pool.execute('SELECT id,revision,payload FROM operations_records WHERE id=?',[record.designTaskId]);
-  requireThat(row&&parse(row.payload).stage==='Completed','Complete Coordinator review of the design output before report review.');
+  requireCurrentDesign(record,row&&parse(row.payload));
  }
  if(body.nextStage==='Printing'){
   quantities.ready(record);requireThat(record.values.vendorName&&record.values.vendorContact,'Record the printing and distribution vendor contact.');
@@ -26,7 +38,7 @@ async function validateProgress(pool,record,body){
 async function designContext(connection,record,body,user,repository){
  if(body.action==='adoptDesign'){
   const task=await repository.read(connection,record.designTaskId,true);
-  requireThat(task.module==='design-work'&&task.values.reportProjectId===record.id&&task.stage==='Completed','Use the completed design assignment linked to this report.');
+  requireCurrentDesign(record,task);
   const output=[...task.documents].reverse().find(doc=>doc.category==='Design output');
   requireThat(output?.mime==='application/pdf','The approved design output must be a PDF for the final market report.');
   return {document:{...output,sourceRecordId:task.id,sourceDocumentId:output.id}};
@@ -41,6 +53,7 @@ async function designContext(connection,record,body,user,repository){
  const coordinator=await repository.actor(connection,Number(record.values.coordinatorId));
  const child=policy.create({module:'design-work',type:'assignment',title:`Design: ${record.title}`.slice(0,300),dueDate:body.dueDate,values:{reportProjectId:record.id,brief:body.brief,deliverables:'Reviewed final PDF for Office, Retail and Logistic And Warehouse',reviewerId:String(coordinator.id)}},coordinator,owner,null);
  child.id=randomUUID();child.createdBy=user.id;child.createdName=user.name;child.readers=[record.ownerId,coordinator.id];
+ child.sourceContentApproval=contentApprovalKey(record);
  policy.event(child,{action:'create',eventId:randomUUID(),note:body.note},user);
  await connection.execute('INSERT INTO operations_records(id,module_key,owner_id,created_by,office_id,payload,dedupe_key) VALUES (?,?,?,?,?,?,?)',[child.id,child.module,child.ownerId,child.createdBy,null,JSON.stringify(child),null]);
  record.readers=[...new Set([...(record.readers||[]),owner.id,coordinator.id])];

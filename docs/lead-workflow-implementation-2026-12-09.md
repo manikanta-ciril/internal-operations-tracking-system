@@ -52,4 +52,22 @@
 - Walk through the new screens using actual signed-in accounts. The native browser host was unavailable in this session; automated UI fixtures and SQL tests are not a substitute for user acceptance.
 - Email, WhatsApp, Zoom, portal publication and vendor distribution are recorded as external actions; IOTS does not send or execute them.
 - Existing collection approval rules remain in their dedicated ledger; agreement signatures do not approve money.
-- New report offices added after initial creation need a linked office-input record created explicitly; initial creation generates the selected office inputs automatically.
+- Annual report office edits now create missing office-input records automatically. Removing an office retains its earlier inputs and history; re-adding it reuses those records.
+
+## Completion review — 10 December 2026
+
+- Fixed report scope edits so newly selected offices receive input records in the same transaction. Existing input records are retained without duplicates or fabricated request dates.
+- Bound new report design assignments to the GM/SM content approval. Adoption and progression reject an older completed design after content is reviewed again. Older assignments use their creation timestamp against the approval timestamp for compatibility.
+- Verification: 57 coordinated/operations/member workflow tests and 30 agreement/collection/inbox/API tests passed; coordinated-workflow browser fixtures passed at desktop/mobile sizes; production frontend build passed with the existing large-chunk warning.
+- These checks do not establish full business acceptance. This pass did not reset records, change accounts, or redesign Operations overview.
+
+### Remaining acceptance order for today
+
+1. Directory and memberships: office search, annual period, assigned follow-up, receipt review and source links.
+2. Assigned leads: communication logging, next follow-up, partial collection and GM/SM-to-Chairman decision.
+3. Agreements and DBMS: signature/version history, interest tracking, separate payments and activation rules.
+4. Market reports: monthly office coordination and annual content/design/printing/distribution handoffs.
+5. Listings, enquiries and operations: actual work evidence, current owner, returns and closure.
+6. Tasks, notifications and daily report: each employee sees the correct assigned action and their own dated work without duplicate activity.
+
+Use existing employee accounts for live acceptance. Do not create temporary accounts, clear user records, or treat fixture-only browser checks as actual-account acceptance.
