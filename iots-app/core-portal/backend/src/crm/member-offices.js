@@ -34,11 +34,13 @@ module.exports=function registerMemberOffices(router,{pool}){
    const records=new Map(rows.map(row=>[row.lead_id,parse(row.payload)]));
    const assignments=new Map(flags.map(row=>[row.cycle_id,{...parse(row.payload),revision:row.revision}]));
    const [employees]=user.manage?await pool.execute("SELECT e.id,e.name FROM employees e JOIN employee_roles er ON er.employee_id=e.id WHERE er.role_code='lead-manager' ORDER BY e.name"):[[]];
+   const welcomeByOffice=user.manage||user.chairman?await require("./member-welcome").summaries(pool):new Map();
    const data=offices.flatMap(office=>{
     const cycle=office.id+"-"+year,followup=assignments.get(cycle)||null,record=records.get(cycle)||null;
     if(limited(user)?!followup||followup.assignedTo!==user.id||followup.status==="Cancelled":!office.active&&!record&&!followup)return [];
     const contacts=parse(office.contacts)||{};
-    return [{id:office.id,name:office.name,zone:office.zone,location:office.location,active:!!office.active,contactNames:contacts.contactNames||"",emails:contacts.emails||"",phones:contacts.phones||"",verticals:formatVerticals(contacts.verticals),followup,record,previousDues:previousDues.filter(item=>item.officeId===office.id)}];
+    const welcomeSummary=welcomeByOffice.get(office.id);
+    return [{id:office.id,name:office.name,zone:office.zone,location:office.location,joinedDate:contacts.joinedDate||"",welcomeStage:welcomeSummary?.stage,welcomeSummary,active:!!office.active,contactNames:contacts.contactNames||"",emails:contacts.emails||"",phones:contacts.phones||"",verticals:formatVerticals(contacts.verticals),followup,record,previousDues:previousDues.filter(item=>item.officeId===office.id)}];
    });
    res.set("Cache-Control","no-store").json({data,year,permissions:user,employees,source:"CIRIL contact directory - November 2026",importedAt:offices.reduce((latest,row)=>new Date(row.imported_at)>new Date(latest||0)?row.imported_at:latest,null)});
   }catch(error){res.status(error.status||503).json({message:error.status?error.message:"Member offices could not be loaded. Retry shortly."});}

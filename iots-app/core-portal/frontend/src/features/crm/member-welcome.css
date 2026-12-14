@@ -1,0 +1,43 @@
+﻿/* Hallmark · scope: app · theme: CIRIL Operate · palette: var(--surface)/var(--ink)/var(--gold) · type: Workspace Noto · signature: stepped post-payment induction checklist */
+/* Critique: Preserve CIRIL Operate surface tokens with 4px spacing scale, dark color-scheme parity, aligned inline checks, gold progress fill, and 390px mobile collapse. */
+.welcome-workspace{gap:16px;overflow-x:clip;color-scheme:light}
+.dark .welcome-workspace{color-scheme:dark}
+.welcome-workspace a{color:var(--gold-ink);font-weight:500;text-underline-offset:3px}
+.welcome-workspace a:hover{text-decoration:underline}
+.welcome-panel{min-width:0;padding:16px;background:var(--surface);border:1px solid var(--line,var(--border));border-radius:12px;overflow-wrap:anywhere}
+.welcome-panel h2,.welcome-panel h3{margin:0 0 8px;color:var(--ink,var(--foreground));overflow-wrap:break-word;min-width:0;text-wrap:balance}
+.welcome-panel h3{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px}
+.welcome-panel h3 small{font-weight:500;color:var(--muted);font-size:.82rem;font-variant-numeric:tabular-nums}
+.welcome-panel dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px 16px;margin:12px 0 0}
+.welcome-panel dt{font-size:12px;color:var(--muted);margin-bottom:4px}
+.welcome-panel dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.welcome-panel details{margin:12px 0}
+.welcome-panel summary{cursor:pointer;font-weight:600;min-height:42px;display:inline-flex;align-items:center}
+.welcome-fields,.welcome-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.welcome-fields label,.welcome-steps label{display:grid;align-content:start;gap:8px;min-width:0}
+.welcome-fields input:not([type=checkbox]),.welcome-fields select,.welcome-steps input:not([type=checkbox]),.welcome-steps select{width:100%;min-width:0;min-height:42px;padding:8px 12px;border:1px solid var(--line,var(--border));border-radius:8px;background-color:var(--surface);color:var(--ink,var(--foreground));font:inherit}
+.welcome-fields textarea,.welcome-steps textarea{width:100%;min-width:0;min-height:80px;padding:12px;border:1px solid var(--line,var(--border));border-radius:8px;background-color:var(--surface);color:var(--ink,var(--foreground));font:inherit;resize:vertical}
+.welcome-fields button{align-self:end;justify-self:start;min-height:42px}
+.welcome-steps{padding-left:20px;margin:0}
+.welcome-steps li{padding:16px 0;border-bottom:1px solid var(--line,var(--border))}
+.welcome-steps li:last-child{border-bottom:0}
+.welcome-fields label.welcome-check,.welcome-steps label.welcome-choice,.welcome-steps label.welcome-check{display:flex;align-items:center;align-self:end;gap:8px;min-height:42px;padding:4px 0}
+.welcome-choice input[type=checkbox],.welcome-check input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--gold)}
+.welcome-orders{display:grid;gap:8px;max-height:220px;overflow-y:auto;padding:4px 0}
+.welcome-order-meta{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin:4px 0}
+.welcome-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.welcome-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.welcome-summary button{display:grid;gap:4px;justify-items:start;min-height:42px;padding:12px 16px;border:1px solid var(--line,var(--border));border-radius:10px;background:var(--surface);color:var(--ink,var(--foreground));font:inherit;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums;transition:border-color 140ms ease,background-color 140ms ease,transform 120ms ease}
+.welcome-summary button:active{transform:translateY(1px)}
+.welcome-summary button[aria-pressed="true"]{border-color:var(--gold);background:var(--gold-soft);color:var(--gold-ink)}
+.welcome-badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:500;background:var(--gold-soft);color:var(--gold-ink);font-variant-numeric:tabular-nums}
+.welcome-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;font-variant-numeric:tabular-nums}
+.welcome-panel progress{width:100%;height:8px;margin:8px 0;border:0;border-radius:8px;overflow:hidden;appearance:none;background:var(--border);accent-color:var(--gold)}
+.welcome-panel progress::-webkit-progress-bar{background:var(--border);border-radius:8px}
+.welcome-panel progress::-webkit-progress-value{background:var(--gold);border-radius:8px}
+.welcome-panel progress::-moz-progress-bar{background:var(--gold);border-radius:8px}
+.welcome-workspace :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:720px){.welcome-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.welcome-summary{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.welcome-summary button{transition:none}.welcome-summary button:active{transform:none}}
+.welcome-empty{display:grid;place-items:center;min-height:240px;text-align:center}.welcome-empty p{margin:0}

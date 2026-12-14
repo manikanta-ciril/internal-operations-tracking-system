@@ -1,0 +1,384 @@
+================================================================================
+GM / SENIOR MANAGER (GM/SM) DASHBOARD — REQUIREMENT ANALYSIS & INTERVIEW GUIDE
+================================================================================
+Source Spreadsheet : C:\Users\IT-SA Ciril\Downloads\Key Tasks List - CIRIL Staff - 211026.xlsx (Sheet 2)
+Target Roles       : General Manager / Senior Manager (Ipsheeta Barua)
+Prepared For       : Project Alignment & Rapid End-to-End Dashboard Completion
+Codebase Baseline  : iots-app/core-portal (checked 14 Dec 2026)
+
+--------------------------------------------------------------------------------
+1. EXECUTIVE SUMMARY & REALISTIC READINESS ASSESSMENT (~50% COMPLETE)
+--------------------------------------------------------------------------------
+Sheet 2 defines 10 core responsibilities for GM/SM. Comparing those 10 pillars
+honestly against the live IOTS core-portal codebase (after the Dec 10-13 CRM,
+Operations, Employee Directory, and Member Welcome updates):
+
+Overall Readiness across all 10 Sheet-2 Responsibilities: ~50.5% (~50%)
+
+Why it is ~50% (and why we can still finish FAST):
+- Daily Work, Task Control, CRM Royalty, Membership Fees, Market Reports, Legal
+  Membership Agreements, Membership Expansion, and Employee Attendance/Daily
+  Reports are ALREADY strong (~60% to ~80% complete).
+- The remaining ~50% gap comes from 5 executive/corporate domains where GM/SM
+  coordinates outside CRM/Leads: Board Governance, Expenses/Vendor Finance,
+  Statutory Audits & Filings, Non-Membership Legal Contracts/NDAs, and Full
+  Event/Venue/Speaker Logistics (plus Member Escalations & Virtual SOP Induction).
+- Because IOTS already has reusable workflow tables, file-evidence uploads,
+  Work Inbox notifications, and approval gates, these missing modules do NOT
+  need to be built as heavy accounting or ERP clones — clean, structured registers
+  built on our existing pattern will close the gap quickly once GM/SM confirms
+  her exact real-world inputs.
+
+Item-by-Item Readiness Scorecard (Sheet 2 vs. Current IOTS Codebase):
++----+-----------------------------------+--------+----------------------------------------------+
+| #  | Sheet-2 Responsibility            | Ready  | Current Status in core-portal                |
++----+-----------------------------------+--------+----------------------------------------------+
+| 1  | Overall Operations Management     | ~75%   | Operations Overview, Calendar, Reports,      |
+|    |                                   |        | Instructions live; lacks unified daily       |
+|    |                                   |        | attendance+task+finance exception digest.    |
+| 2  | Board Coordination & Governance   | ~10%   | Only chairman instructions & lead-exchange   |
+|    |                                   |        | board feedback exist; no Meetings/MOM/Agenda.|
+| 3  | Accounts & Finance Coordination   | ~45%   | Royalty, Membership & DBMS Kolkata-verified  |
+|    |                                   |        | receipts work; Expenses, Vendor Invoices &   |
+|    |                                   |        | Accounts Requests register are missing.      |
+| 4  | Audit & Statutory Compliance      |  ~0%   | Only member brand audits exist; zero Auditor |
+|    |                                   |        | or GST/TDS/ROC/Statutory filing tracker.     |
+| 5  | Conference & Event Management     | ~50%   | Annual/Zonal conferences, print orders,      |
+|    |                                   |        | designer briefs & Drive archive work; Hotel/ |
+|    |                                   |        | Venue, Speakers, RSVPs & Budgets missing.    |
+| 6  | Legal Coordination                | ~55%   | Membership Agreements & Signatures complete; |
+|    |                                   |        | NDAs, Vendor/Hotel Contracts & Notices absent|
+|    |                                   |        | (current table enforces paid membership).   |
+| 7  | Membership Expansion              | ~75%   | BDE -> GM/SM discussion -> Payment-gated     |
+|    |                                   |        | onboarding works; needs pitch/meeting log &  |
+|    |                                   |        | target/conversion analytics.                 |
+| 8  | Team Monitoring & Coordination    | ~80%   | Employee Directory, Attendance, Leaves,      |
+|    |                                   |        | Tasks, Review Queue, Ratings & Daily Reports |
+|    |                                   |        | work; lacks team grouping, capacity & formal |
+|    |                                   |        | periodic appraisals.                         |
+| 9  | Cross-Functional Coordination     | ~60%   | Offices Directory, Office Workspace & Ops    |
+|    |                                   |        | modules exist; lacks dedicated Member Info   |
+|    |                                   |        | Request & Escalation Desk.                   |
+| 10 | New Member Induction              | ~55%   | Member Welcome Coordination (LM checklist)   |
+|    |                                   |        | route/backend exist; lacks GM/SM's Virtual   |
+|    |                                   |        | Team SOP Induction session & clear LM split. |
++----+-----------------------------------+--------+----------------------------------------------+
+
+--------------------------------------------------------------------------------
+2. PROPOSED GM/SM SIDE-PANEL ARCHITECTURE (CLEANING UP 26+ SCATTERED LINKS)
+--------------------------------------------------------------------------------
+Current Problem:
+Right now in EmployeeWorkLayout.jsx, GM/SM sees 7 separate groups with 26+ links
+(My work, Personal services, Reports, Membership expansion, Design & coordination,
+Work management, plus CRM with 3 nested collapsible sub-groups). A senior manager
+cannot run daily oversight smoothly when related duties are scattered everywhere.
+
+Proposed GM/SM Side Panel (6 Action-Oriented Groups Aligned to Sheet 2):
+Legend: [LIVE] = Built | [ENHANCE] = Expand existing | [NEW] = Add after GM/SM input
+
+GROUP 1: COMMAND CENTER (Daily Morning View)
+  1. Operations & Executive Overview  [ENHANCE]  (/crm/overview - add today's team
+                                                 absences, pending reviews, overdue ops)
+  2. Follow-up Calendar               [LIVE]     (/operations/calendar)
+  3. Operational & MIS Reports        [LIVE]     (/operations/reports)
+
+GROUP 2: TEAM MONITORING & WORK CONTROL (Sheet 2: #8 & #1)
+  4. Employee Directory               [LIVE]     (/employee-directory - work, attendance,
+                                                 leaves, daily reports per staff member)
+  5. Team Tasks & Assignments         [LIVE]     (/team-work, /assign-work)
+  6. Review Queue                     [LIVE]     (/review-queue)
+  7. Leave & Work Requests            [LIVE]     (/work-requests)
+  8. Team Daily Reports               [LIVE]     (/team-reports)
+
+GROUP 3: NETWORK, MEMBERS & EXPANSION (Sheet 2: #7, #9, #10)
+  9.  Prospects & Expansion           [ENHANCE]  (/operations/membership-expansion)
+  10. Offices Directory               [LIVE]     (/crm/offices-directory)
+  11. Office Memberships (Fees/Ledger)[LIVE]     (/crm/member-offices)
+  12. Member Welcome & SOP Induction  [ENHANCE]  (/crm/member-welcome)
+  13. Member Support & Escalations    [NEW]      (Cross-functional info requests & SLAs)
+  14. CRM Leads & Royalty             [LIVE]     (/crm)
+  15. DBMS Subscriptions              [LIVE]     (/crm/dbms-subscriptions)
+
+GROUP 4: FINANCE, LEGAL, BOARD & COMPLIANCE (Sheet 2: #2, #3, #4, #6)
+  16. Accounts & Expenses             [NEW]      (Expenses, non-CRM invoices, vendor
+                                                 payouts, Kolkata statement tracking)
+  17. Legal & Contracts               [ENHANCE]  (/crm/membership-agreements + new
+                                                 NDAs, Vendor/Hotel Contracts, Notices)
+  18. Board Governance                [NEW]      (Board meetings, agendas, MOM, action
+                                                 register & decision follow-up)
+  19. Statutory Audits & Compliance   [NEW]      (Auditor schedule, GST/TDS/ROC filings,
+                                                 compliance evidence archive)
+
+GROUP 5: CONFERENCES & CORE OPERATIONS (Sheet 2: #5 & #1)
+  20. Conferences & Events            [ENHANCE]  (/operations/conferences + hotel/venue,
+                                                 speakers, RSVPs & event budget)
+  21. Market Reports                  [LIVE]     (/crm/market-reports)
+  22. Design Assignments              [LIVE]     (/operations/design-work)
+  23. Office Space Portal             [LIVE]     (/crm/listings, /crm/enquiries)
+  24. Operational Coordination        [LIVE]     (Call coordination, Lead exchange,
+                                                 Printing & stationery, Member audits,
+                                                 Decisions & instructions)
+
+GROUP 6: MY PERSONAL WORK (Compact Footer/Bottom Section)
+  25. My Tasks, Attendance & Daily Report [LIVE] (/tasks, /attendance, /requests, /report)
+
+NOTE FOR RAPID DELIVERY:
+Groups 1, 2, 3, and 5 already have working screens for almost everything. Only the
+4 [NEW] registers + 4 [ENHANCE] extensions need GM/SM's answers below before build!
+
+--------------------------------------------------------------------------------
+3. DETAILED GAP NOTES (WHAT TO VERIFY BEFORE BUILDING)
+--------------------------------------------------------------------------------
+1. Overall Operations Management:
+   - Today GM/SM has to open Operations Overview, Team Work, Employee Directory,
+     and Work Requests separately to see "Who is absent today + what tasks are
+     blocked + what operations are overdue?" A single morning summary card block
+     on Operations Overview solves this cleanly.
+
+2. Board Coordination & Governance:
+   - Currently missing completely. Needs clarity on meeting frequency (quarterly /
+     monthly / ad-hoc), who attends, whether Chairman approves minutes, and how
+     Board decisions assign tasks to staff (`Decisions & instructions` / Tasks).
+
+3. Accounts & Finance Coordination:
+   - Royalty, Membership fees, and DBMS fees already track Kolkata accounts-
+     verified inflows. Missing side: OUTFLOWS and general finance (office
+     expenses, vendor/printing bills, conference/hotel advances, travel claims,
+     routine invoice requests to Kolkata accounts).
+
+4. Audit & Statutory Compliance:
+   - Currently 0%. Must NOT be confused with `Member audits` (which only inspects
+     member websites/LinkedIn/stationery). Needs a clear statutory & internal
+     audit calendar with auditor name, period, filing deadline, internal owner,
+     and filed proof.
+
+5. Conference & Event Management:
+   - Artwork/deliverables/printing exist, but real-world planning needs Hotel/Venue
+     selection & contract status, Speaker/Panel list & session agenda, Member RSVP/
+     delegate headcount, and Event expense/budget tracking.
+
+6. Legal Coordination:
+   - Currently `/crm/membership-agreements` rejects anything that isn't a paid
+     member office (`New membership`, `Renewal`, `Addendum`). Needs a parallel
+     "General Legal / Contracts & NDAs" track for vendor contracts, hotel MOUs,
+     NDAs, and ad-hoc legal advice without touching existing membership agreements.
+
+7. Membership Expansion:
+   - Already tracks BDE outreach -> GM/SM discussion -> Onboarding. Check whether
+     GM/SM wants virtual pitch links, presentation deck version shared, and
+     city/vertical target tracking.
+
+8. Team Monitoring & Coordination:
+   - Very strong already (tasks, 1-5 ratings, daily reports, attendance punches,
+     leaves). Check whether GM/SM wants periodic appraisal summaries, team/role
+     filters, or capacity alerts (e.g., overdue count thresholds).
+
+9. Cross-Functional Coordination:
+   - Member office communications are scattered inside individual operational
+     modules. If a member calls asking for general data or submits an escalation
+     (delay/complaint/dispute), there is no central "Member Escalations & Info
+     Requests" ticket tracker with SLA and closure.
+
+10. New Member Induction (CRITICAL ROLE CLARITY NEEDED):
+    - Sheet 2 says GM/SM conducts a virtual induction session with the new
+      member AND their team on CIRIL SOPs.
+    - Meanwhile, leadmanager_exact.txt says Lead Manager explains details,
+      formats names, adds to WhatsApp, and prepares welcome stationery.
+    - Confirm whether GM/SM conducts the formal virtual SOP induction FIRST (or
+      in parallel inside Member Welcome Coordination) and LM handles operational
+      WhatsApp/name/stationery/agreement follow-ups.
+
+--------------------------------------------------------------------------------
+4. MANAGER REQUIREMENT QUESTIONNAIRE (QUESTIONS TO ASK GM/SM)
+--------------------------------------------------------------------------------
+How to use this section: Ask Ipsheeta these exact, non-technical questions in a
+single 30-45 minute session. Collect 1 real sample file/Excel where applicable.
+Each question includes WHY we need it and a DEFAULT V1 OPTION if she wants to
+ship fast.
+
+=== SECTION A: PRIORITY & DAY-TO-DAY OVERVIEW (#1 Overall Operations) ===
+Q1. When you open IOTS at 9:30 AM, what are the TOP 5 numbers or alerts you
+    want to see immediately on your home screen without clicking anywhere?
+    - Default V1: Today's team attendance/leave absences, overdue tasks/review
+      queue items, pending payments/Kolkata verifications, upcoming deadlines
+      (next 7 days), and open member escalations.
+
+Q2. Are there any daily/weekly operations you manage today via WhatsApp, email,
+    or personal Excel sheets that are NOT yet inside IOTS?
+    (If yes, please share the exact Excel sheet or list.)
+
+=== SECTION B: BOARD COORDINATION & GOVERNANCE (#2) ===
+Q3. How often do Board meetings happen (quarterly, monthly, or ad-hoc), and who
+    needs access to Board records in IOTS (only Chairman & GM/SM, or others too)?
+    - Why: Sets access control strictly (Board data is confidential).
+
+Q4. What exact steps happen for each Board meeting from start to finish?
+    (For example: Date set -> Agenda drafted -> Chairman approves agenda -> Invite
+    & board pack sent -> Meeting held -> Minutes prepared -> Minutes approved ->
+    Action items assigned to staff.)
+    - Ask for sample: Can you share 1 past Board Agenda & Minutes (MOM) format?
+
+Q5. When the Board takes a decision requiring an employee to execute work, how
+    should it convert into tracking — should it automatically create a task /
+    instruction under "Decisions and instructions" with a deadline?
+
+=== SECTION C: ACCOUNTS & FINANCE COORDINATION (#3) ===
+Q6. Beyond CRM Royalty, Membership Fees, and DBMS Fees, what other financial
+    work do you coordinate with the Kolkata Accounts team?
+    Specifically check all that apply:
+    [ ] Raising / tracking vendor bills (printers, hotels, software, designers)
+    [ ] Office petty cash / monthly recurring expenses (rent, utilities, tools)
+    [ ] Employee reimbursements / travel claims (e.g., Zonal Conference travel)
+    [ ] Requesting invoices / GST credit notes from Kolkata Accounts
+    [ ] Reconciling monthly Kolkata Accounts bank/payment statements
+
+Q7. For expenses and vendor payments, what approval chain applies?
+    - Is Chairman approval required above a certain INR amount (e.g., > 25,000),
+      or does GM/SM approve and send directly to Kolkata Accounts for payout?
+    - What fields do you need per entry (Vendor, Category, Invoice #, Amount,
+      GST, Due Date, Payment Proof/UTR, Accounts Status)?
+
+Q8. Note: Do you just want IOTS to TRACK requests, approvals, and payment status
+    with Kolkata Accounts (attaching PDF bills/statements), rather than doing
+    accounting/Tally journal entries inside IOTS?
+    - Recommended V1: Track request -> GM/SM/Chairman approval -> Sent to Kolkata
+      Accounts -> Paid/Reconciled with reference # (NOT a full Tally replacement).
+
+=== SECTION D: AUDIT & STATUTORY COMPLIANCE (#4) ===
+Q9. Which exact audits and statutory filings do you track across the year?
+    (For example: Monthly GST / TDS, Quarterly filings, Annual Statutory Audit,
+    ROC/MCA filings, Income Tax, PF/PT/Labour, Internal Audit — please list all
+    recurring & one-time items with approximate due months.)
+
+Q10. Who is involved in each compliance item?
+     - External Auditor name/firm contact, internal staff who supply documents,
+       and does Chairman sign off before filing?
+     - Ask for sample: Can you share your current Compliance Calendar / Audit
+       Checklist Excel?
+
+Q11. What do you need stored per compliance item in IOTS?
+     - Suggested V1: Compliance Name, Type/Authority, Financial Year & Period,
+       Due Date, Assigned Internal Owner, External Auditor Contact, Status
+       (Upcoming / Docs Pending / With Auditor / Clarifications / Filed / Closed),
+       Acknowledgment/Challan Number, Filing Date, and Uploaded Proof PDF.
+
+=== SECTION E: CONFERENCE & EVENT MANAGEMENT (#5) ===
+Q12. For Annual & Zonal Conferences, what logistics outside Design & Printing do
+     you want tracked directly in IOTS? Check what matters most:
+     [ ] Hotel / Venue shortlist, quotes, booking confirmation & advance payments
+     [ ] Speakers / Chief Guests / Panelists list, confirmation & session decks
+     [ ] Session Agenda / Run-of-Show timing
+     [ ] Member Office RSVPs / Delegate count / Travel / Room allocation
+     [ ] Total Event Budget vs. Actual Spend across vendors
+
+Q13. Do you handle Hotel/Venue negotiations alone or does Lead Manager / Admin /
+     Chairman approve the final venue and budget before booking?
+
+=== SECTION F: LEGAL COORDINATION (#6) ===
+Q14. Outside Member Agreements (already built), what other legal documents do
+     you handle with the Legal team?
+     (e.g., NDAs, Hotel/Event Contracts, Printer/Drafting Vendor Agreements,
+     Employee/Consultant Agreements, Office Lease, Legal Notices)
+
+Q15. What is the exact workflow for a non-member Legal document?
+     - Draft requested -> Legal sends draft -> Internal/GM review -> Revisions
+       -> Final execution/signatures -> Renewal/Expiry reminder.
+     - Who signs contracts/NDAs (only GM/SM, or Chairman above a threshold)?
+     - Should expiry alerts trigger 30 / 60 days before end date?
+
+=== SECTION G: MEMBERSHIP EXPANSION & NEW MEMBER INDUCTION (#7 & #10) ===
+Q16. In Membership Expansion (BDE brings prospect -> GM/SM virtual call):
+     - What exact info do you check or record during your virtual call (e.g.,
+       cities/verticals covered, fee quoted, proposition deck sent, recording/
+       notes, decision timeline)?
+     - What monthly/quarterly expansion targets do you want visible on your
+       dashboard?
+
+Q17. CRITICAL CLARIFICATION ON NEW MEMBER INDUCTION (#10 vs. Lead Manager):
+     - Your task list assigns GM/SM: "Conduct a virtual induction session for any
+       new member along with their team and provide understanding of CIRIL SOPs."
+     - In our Lead Manager review, Manasa handles formatting name, WhatsApp group
+       addition, welcome stationery, agreement signatures, and also explaining
+       details.
+     - Question: For a newly paid member, do YOU (GM/SM) conduct the formal
+       virtual SOP induction session with their team first (recording Zoom/call
+       date, attending member team members, SOP pack shared, summary notes)
+       while Lead Manager executes WhatsApp + Name Formatting + Stationery +
+       Agreement Signatures? Or do both happen in one shared checklist?
+
+=== SECTION H: TEAM MONITORING & CROSS-FUNCTIONAL COORDINATION (#8 & #9) ===
+Q18. In Team Monitoring (Tasks, Employee Directory, Attendance, Leaves, Daily
+     Reports are already live): What is still missing for you as manager?
+     - Check all needed:
+       [ ] Monthly / Quarterly Employee Appraisal / Performance Review form
+       [ ] Team/Department grouping (e.g., BDE vs. Operations vs. Creative)
+       [ ] Task priority/SLA overdue alerts (e.g., auto-flag tasks overdue > 2 days)
+       [ ] Leave balance limits (casual/sick/probation quotas) vs. approval only
+       [ ] Anything else in Employee Control PDF that you actually use daily?
+
+Q19. For Cross-Functional Coordination (#9 — member office information requests
+     and escalations):
+     - What kinds of requests or escalations come from member offices that do NOT
+       fit into Listings, Enquiries, Market Reports, or Royalty?
+       (e.g., complaints about lead quality, urgent profile changes, payment
+       disputes, inter-office conflicts, general CIRIL info requests.)
+     - Should IOTS have a simple "Member Requests & Escalations" desk (Ticket
+       raised -> Assigned owner -> SLA due date -> Resolution & Member confirmed)?
+
+=== SECTION I: APPROVAL LIMITS, TIMELINE & MVP SPLIT (TO FINISH ASAP) ===
+Q20. Authority & Chairman Escalation Boundary:
+     - Which specific actions in your 10 areas MUST go to Vijay Sir (Chairman)
+       for final sign-off, and which ones end with YOU (GM/SM)?
+       (Confirm: Expenses above Rs.___, Board Minutes, Legal Contracts/NDAs,
+       Statutory Audit sign-off, Event Budget/Venue, Employee Appraisals.)
+
+Q21. Scope Priority (V1 Go-Live vs. V2 Polish):
+     - To go live ASAP without delaying the core portal:
+       Which of the NEW modules are mandatory for Day-1 Go-Live, and which can
+       roll out right after Go-Live?
+       (Proposed Phasing below for her quick Yes/No sign-off.)
+
+--------------------------------------------------------------------------------
+5. FAST-TRACK DELIVERY PLAN (GETTING GM/SM DASHBOARD DONE ASAP)
+--------------------------------------------------------------------------------
+Recommended 2-Phase Rollout (so core team operations go live immediately):
+
+PHASE 1 — IMMEDIATE (Can start right after Ipsheeta confirms Q1, Q17, Q18, Q19):
+  1. Reorganize GM/SM Side Panel into the 6 clean groups (zero broken routes).
+  2. Upgrade GM/SM Operations Overview with a Morning Digest (today's absences/
+     leaves, pending approvals, overdue tasks/operations, welcome induction progress).
+  3. Finalize New Member SOP Induction inside Member Welcome Coordination per Q17.
+  4. Add "Member Requests & Escalations" register (lightweight operational type)
+     and add Virtual Call / Proposition Checklist fields to Membership Expansion.
+
+PHASE 2 — EXECUTIVE & CORPORATE MODULES (Right after Ipsheeta's Q3-Q15 inputs):
+  5. Accounts & Expenses Register (Vendor invoices, expenses, Kolkata payouts).
+  6. Legal Contracts & NDAs Register (extending agreements cleanly without
+     breaking existing paid-membership gating).
+  7. Statutory Audit & Compliance Calendar (deadlines, auditor tracking, proofs).
+  8. Board Governance Register (meetings, agendas, MOM, decision -> task links).
+  9. Conference Logistics Extension (hotels/venues, speakers, RSVPs, budget).
+
+ANTI-SCOPE GUARDRAILS (To Prevent Delays):
+  - Do NOT build double-entry accounting / GST billing engines (track status &
+    Kolkata Accounts references/PDFs only).
+  - Do NOT build video-conferencing inside IOTS (record meeting link, date,
+    attendees, and MOM/recordings only).
+  - Do NOT modify external CIRIL CRM data or break existing Lead Manager /
+    Chairman / Attendance / Task workflows.
+
+--------------------------------------------------------------------------------
+6. 30-MINUTE MANAGER INTERVIEW CHECKLIST (FOR MANIKANTA)
+--------------------------------------------------------------------------------
+1. Send/open the clean 6-group Side Panel structure first so she sees 50%+ of
+   her dashboard is already working live today.
+2. Walk through Q17 (SOP Induction split with Manasa) and Q21 (Phase 1 vs Phase 2
+   priorities) early so scope locks fast.
+3. Ask for 4 real sample templates during/right after the call:
+   - 1 sample Board Agenda + MOM
+   - 1 sample Accounts / Expense / Statement tracking sheet
+   - 1 sample Compliance / Audit calendar sheet
+   - 1 sample Event planning / hotel / speaker sheet (if separate from print)
+4. Confirm Chairman's exact sign-off thresholds (Q20) so we avoid over-building
+   extra approval steps like we previously caught on Royalty receipts.
+================================================================================

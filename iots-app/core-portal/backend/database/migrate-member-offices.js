@@ -5,6 +5,9 @@ module.exports=async function migrateMemberOffices(pool){
   source_name VARCHAR(255) NOT NULL, imported_at DATETIME(3) NOT NULL,
   INDEX office_region(active,zone,location)
  ) ENGINE=InnoDB`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS crm_member_welcome (
+  office_id VARCHAR(32) PRIMARY KEY, revision INT NOT NULL DEFAULT 0, payload JSON NOT NULL
+ ) ENGINE=InnoDB`);
  await pool.query(`CREATE TABLE IF NOT EXISTS membership_followups (
   cycle_id VARCHAR(32) PRIMARY KEY, revision INT NOT NULL DEFAULT 0, payload JSON NOT NULL,
   updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)

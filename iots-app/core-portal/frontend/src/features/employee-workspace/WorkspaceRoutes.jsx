@@ -24,6 +24,7 @@ const TaskManagementPage = lazy(
 );
 
 const OfficesDirectory = lazy(() => import("../crm/OfficesDirectory"));
+const MemberWelcome = lazy(() => import("../crm/MemberWelcome"));
 const MemberOffices = lazy(() => import("../crm/MemberOffices"));
 const MembershipAgreements = lazy(() => import("../crm/MembershipAgreements"));
 const OperationsPage = lazy(() => import('../operations/OperationsPage'));
@@ -47,6 +48,8 @@ export default function WorkspaceRoutes() {
     return <Suspense fallback={<PageLoading />}><MembershipAgreements /></Suspense>;
   if ((capabilities.manage || capabilities.oversight || user.activeRole === "lead-manager") && path === "/crm/offices-directory")
     return <Suspense fallback={<PageLoading />}><OfficesDirectory /></Suspense>;
+  if (/^\/crm\/member-welcome(?:\/[^/]+)?$/.test(path) && (capabilities.manage || capabilities.oversight || user.activeRole === "lead-manager"))
+    return <Suspense fallback={<PageLoading />}><MemberWelcome key={path}/></Suspense>;
   if (/^\/crm\/member-offices(?:\/|$)/.test(path))
     return user.roles?.some(role=>["general-manager","senior-manager","chairman","lead-manager"].includes(typeof role==="string"?role:role.code))
       ? <Suspense fallback={<PageLoading />}><MemberOffices /></Suspense>

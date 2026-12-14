@@ -1,0 +1,225 @@
+================================================================================
+GM / SENIOR MANAGER (GM/SM) DASHBOARD — PHASE 1 SIMPLE EXECUTION PLAN
+================================================================================
+Scope              : Phase 1 Only (Fast-Track Release Using Existing Foundation)
+Role               : General Manager / Senior Manager (Ipsheeta Barua)
+Based On           : transcript/general-manager/requirment-analysis.txt
+Codebase Baseline  : iots-app/core-portal (checked 14 Dec 2026)
+Status             : Phase-1 Design Document (Discussion Only - No Code Changes)
+
+--------------------------------------------------------------------------------
+1. WHY PHASE 1 FIRST (SIMPLE GOAL)
+--------------------------------------------------------------------------------
+IOTS already has working screens for Team Tasks, Attendance, Leaves, Daily
+Reports, CRM Leads, Royalty, Office Memberships, Member Welcome, Agreements,
+Market Reports, and Operations.
+
+Phase 1's only goal:
+  Put all of GM/SM's working daily tools into one clean, organized dashboard
+  and add only the lightweight operational gaps from Sheet 2 (#1, #7, #9, #10)
+  so GM/SM can start using the dashboard immediately — without waiting for the
+  larger Phase-2 corporate modules (Board, Expenses, Statutory Audits, NDAs,
+  and Conference Hotel/Budget tools).
+
+--------------------------------------------------------------------------------
+2. WHAT IS IN PHASE 1 VS. DEFERRED TO PHASE 2
+--------------------------------------------------------------------------------
+INCLUDED IN PHASE 1 (5 Focused Deliverables):
+  1.1 Clean GM/SM Side Panel (reorganizing 26+ scattered links + wiring
+      /crm/member-welcome cleanly into navigation)
+  1.2 GM/SM Morning Digest on Operations Overview (/crm/overview)
+  1.3 New Member SOP Induction step (Sheet 2 #10 inside Member Welcome)
+  1.4 Membership Expansion Virtual Pitch tracking (Sheet 2 #7)
+  1.5 Member Support & Escalations Desk (Sheet 2 #9)
+
+KEPT OUT OF PHASE 1 (Handled Later in Phase 2):
+  - Board Coordination & Governance (Meetings, Agendas, MOM)
+  - Accounts & Finance Expenses / Vendor Payout Ledger
+  - Audit & Statutory Compliance Calendar (GST/TDS/ROC/Auditor filings)
+  - Non-Membership Legal Contracts & NDAs
+  - Conference Hotel/Venue, Speakers, RSVPs & Event Budget modules
+
+--------------------------------------------------------------------------------
+3. PHASE-1 GM/SM SIDE PANEL DESIGN (CLEAN, NO DEAD LINKS)
+--------------------------------------------------------------------------------
+Right now EmployeeWorkLayout.jsx spreads GM/SM across 7 groups with 26+ links.
+Phase 1 organizes ONLY active working screens into 4 clean groups + 1 compact
+personal footer:
+
+GROUP 1: COMMAND CENTER (Daily Start)
+  1. Operations Overview            (/crm/overview - GM/SM Home + Morning Digest)
+  2. Follow-up Calendar             (/operations/calendar)
+  3. Operational Reports            (/operations/reports)
+
+GROUP 2: TEAM MONITORING & WORK CONTROL (Sheet 2: #8 & #1)
+  4. Employee Directory             (/employee-directory)
+  5. Team Tasks & Assignments       (/team-work, /assign-work)
+  6. Review Queue                   (/review-queue)
+  7. Leave & Work Requests          (/work-requests)
+  8. Team Daily Reports             (/team-reports)
+
+GROUP 3: MEMBERS, CRM & EXPANSION (Sheet 2: #7, #9, #10)
+  9.  Prospects & Expansion         (/operations/membership-expansion)
+  10. Offices Directory             (/crm/offices-directory)
+  11. Office Memberships (Fees)     (/crm/member-offices)
+  12. Member Welcome & Induction    (/crm/member-welcome - newly added to menu)
+  13. Member Support & Escalations  (/operations/member-support - new in Phase 1)
+  14. CRM Leads & Royalty           (/crm)
+  15. Membership Agreements         (/crm/membership-agreements)
+  16. DBMS Subscriptions            (/crm/dbms-subscriptions)
+
+GROUP 4: PUBLICATIONS, PORTAL & ROUTINE OPS (Sheet 2: #1 & Oversight)
+  17. Market Reports                (/crm/market-reports)
+  18. Design Assignments            (/operations/design-work)
+  19. Office Space Portal           (/crm/listings, /crm/enquiries)
+  20. Routine Coordination          (Call coordination, Quarterly lead exchange,
+                                     Printing & stationery, Conferences, Member
+                                     audits, Decisions & instructions)
+
+COMPACT PERSONAL FOOTER:
+  21. My Tasks, Attendance & Report (/tasks, /attendance, /requests, /report)
+
+Note: Lead Manager's sidebar simultaneously drops /crm/member-offices in favor of
+/crm/member-welcome, while GM/SM sees both (fees + welcome oversight).
+
+--------------------------------------------------------------------------------
+4. PHASE-1 DELIVERABLES — SIMPLE SCREEN-BY-SCREEN SPEC
+--------------------------------------------------------------------------------
+
+DELIVERABLE 1.1: CLEAN GM/SM SIDE PANEL
+--------------------------------------------------------------------------------
+- Collapse/group existing routes cleanly into the 4 groups above.
+- Add "Member Welcome & Induction" (/crm/member-welcome) into the sidebar so
+  GM/SM doesn't have to navigate through individual Office Membership cards to
+  reach welcome checklists.
+- Zero broken URLs: every link maps to an active route.
+
+DELIVERABLE 1.2: GM/SM MORNING DIGEST ON OPERATIONS OVERVIEW (/crm/overview)
+--------------------------------------------------------------------------------
+What GM/SM sees right at the top of Operations Overview (9:30 AM quick check):
+  4 clickable status cards using data already available in IOTS:
+  1. Staff Away / Pending Leave Requests
+     - Who is on approved leave today + count of pending leave/work requests.
+     - Click -> opens /work-requests or /employee-directory.
+  2. Tasks Waiting Review / Overdue Tasks
+     - Tasks submitted by staff awaiting GM/SM review + overdue team tasks.
+     - Click -> opens /review-queue or /team-work.
+  3. Member Welcome & SOP Induction Queue
+     - Count of newly paid members in welcome/induction (pulling live progress
+       and stationery status without opening each card).
+     - Click -> opens /crm/member-welcome.
+  4. Pending Collections, Operations & Escalations
+     - Unsettled overdue royalty/membership items + overdue operational work +
+       open member escalations.
+     - Click -> jumps straight to the matching list.
+
+Below this Morning Digest, the existing OperationsHub charts, Needs Attention
+list, Office/Agreement snapshot, and CRM Overview remain intact.
+
+DELIVERABLE 1.3: NEW MEMBER SOP INDUCTION (SHEET 2 #10)
+--------------------------------------------------------------------------------
+Current state:
+- /crm/member-welcome (MemberWelcome.jsx & member-welcome.js) already exists
+  and tracks Lead Manager's 5 welcome duties after full payment.
+
+Phase-1 Addition for GM/SM:
+- Add GM/SM's formal "Virtual Team SOP Induction" milestone directly inside the
+  Member Welcome record (clear split with Lead Manager):
+  * GM/SM Section — Virtual SOP Induction Session:
+    - inductionStatus   : Pending | Scheduled | Completed
+    - inductionDate     : Actual session date (<= today when completed)
+    - virtualPlatform   : Zoom / Google Meet / Other + meeting link
+    - memberTeamPresent : Names/roles of the new member's team who attended
+    - sopPackShared     : Yes/No (CIRIL SOP handbook/deck shared)
+    - inductionNotes    : Key points covered & follow-up questions
+  * Lead Manager Section (Existing 5 steps):
+    - Operational onboarding follow-up, formatted name, WhatsApp added date,
+      linked Agreement signatures, and Welcome stationery.
+
+Rule: GM/SM can mark SOP Induction done before or alongside LM's welcome steps,
+and sees both statuses together before final closure.
+
+DELIVERABLE 1.4: MEMBERSHIP EXPANSION PITCH TRACKING (SHEET 2 #7)
+--------------------------------------------------------------------------------
+Current state:
+- /operations/membership-expansion already tracks BDE outreach -> GM/SM review
+  -> GM/SM discussion -> Payment-gated Onboarding -> Closed.
+
+Phase-1 Light Enhancement:
+- Inside GM/SM discussion stage, add structured fields for GM/SM's virtual
+  proposition call:
+  * meetingMode       : Virtual Call (Zoom/Meet) | In-Person | Phone
+  * meetingLink       : Optional meeting URL
+  * propositionShared : Yes/No (CIRIL membership deck/proposition sent)
+  * verticalsProposed : Selected CRM verticals discussed
+  * expectedJoinDate  : Prospective target onboarding month/date
+  * discussionOutcome : Summary of prospect interest / objections
+- At the top of Membership Expansion page, show simple funnel counts:
+  [Outreach Active] -> [Awaiting GM/SM Review] -> [In GM/SM Discussion] ->
+  [Ready for Onboarding / Paid] -> [Onboarded]
+
+DELIVERABLE 1.5: MEMBER SUPPORT & ESCALATIONS DESK (SHEET 2 #9)
+--------------------------------------------------------------------------------
+Purpose: Handle cross-functional member office requests and escalations that do
+not fit Listings, Enquiries, Market Reports, or Royalty (built on our existing
+operations workflow engine so it links directly into Office Workspace & Work Inbox).
+
+- Stages:
+  Raised -> Assigned -> In Coordination -> Member Confirmed -> Closed
+- Key Fields:
+  * memberOfficeId   : Member office raising the request/escalation (required)
+  * requestType      : Information Request | Escalation / Complaint |
+                       Portal / Access Help | Inter-Office Coordination | Other
+  * priority         : Normal | High | Urgent
+  * requestedBy      : Contact person at the member office
+  * receivedDate     : Date received (<= today)
+  * channel          : Call | Email | WhatsApp | Meeting
+  * ownerId          : Internal employee assigned by GM/SM to resolve
+  * dueDate          : Target resolution SLA date
+  * summary          : Exact request / escalation details
+  * resolutionNotes  : Action taken to resolve
+  * confirmedDate    : Date member confirmed resolution
+- Integration:
+  * Automatically appears on that office's Workspace (/crm/offices-directory/:id),
+    GM/SM's Morning Digest, and the assigned staff member's Work Inbox.
+
+--------------------------------------------------------------------------------
+5. ONLY 4 QUICK QUESTIONS NEEDED FROM GM/SM TO LOCK PHASE 1
+--------------------------------------------------------------------------------
+(No Phase-2 questions here — just what is needed to finalize Phase 1 fast!)
+
+1. Morning Digest (Deliverable 1.2):
+   Are these 4 top cards right for your 9:30 AM check (Staff Away/Leaves, Tasks
+   for Review/Overdue, Welcome & SOP Induction, Overdue Royalty/Ops/Escalations),
+   or do you want to swap/add 1 card?
+
+2. SOP Induction Split (Deliverable 1.3):
+   Does GM/SM run the formal Virtual SOP Induction session with the new member's
+   team while Lead Manager handles WhatsApp, name formatting, stationery, and
+   agreement signatures — and should SOP Induction be completed before closing?
+
+3. Expansion Pitch Fields (Deliverable 1.4):
+   During your virtual proposition call with a prospect, is there any extra
+   detail beyond Deck Shared, Verticals, Quoted Fee/Timeline, and Meeting Notes
+   that you want saved?
+
+4. Member Support & Escalations (Deliverable 1.5):
+   What are the main escalation/request categories you get from member offices,
+   and does Chairman need visibility only on "Urgent" escalations or all open
+   escalations?
+
+--------------------------------------------------------------------------------
+6. PHASE-1 DONE CRITERIA (HOW WE KNOW PHASE 1 IS COMPLETE)
+--------------------------------------------------------------------------------
+Phase 1 is 100% done when:
+[ ] GM/SM logs in and sees the clean 4-group sidebar + /crm/member-welcome link.
+[ ] Operations Overview opens with live Morning Digest cards (Leaves, Reviews,
+    Welcome/SOP Induction, Pending Finance/Escalations) with 1-click drilldown.
+[ ] GM/SM can record Virtual Team SOP Induction on newly paid members.
+[ ] Membership Expansion captures virtual pitch details + funnel counts.
+[ ] Member Support & Escalations handles non-CRM member requests end-to-end and
+    links into Work Inbox and Office Workspace.
+[ ] Zero regressions on existing Attendance, Tasks, CRM Royalty, Agreements,
+    Market Reports, and Lead Manager screens (build, lint, unit & role UI tests
+    pass).
+================================================================================

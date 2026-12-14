@@ -5,6 +5,7 @@ module.exports = function registerCrm(router, { pool }) {
   require('./agreements')(router,{pool});
   require("./collections")(router, {pool});
   require("./member-offices")(router,{pool});
+  require("./member-welcome").register(router,{pool});
   require("./access").registerAccess(router,{pool});
   async function read(req, res) {
     res.set("Cache-Control", "no-store");

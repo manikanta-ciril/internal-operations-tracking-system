@@ -1,0 +1,191 @@
+================================================================================
+GM / SENIOR MANAGER (GM/SM) — COMPLETE RESTRUCTURED SIDE PANEL BLUEPRINT
+================================================================================
+Target File         : iots-app/core-portal/frontend/src/features/employee-workspace/
+                      components/EmployeeWorkLayout.jsx (managerGroups)
+Styles Reuse        : employee-work.css (.crm-navigation-group collapsible details)
+Scope Covered       : (1) All 10 GM/SM KRAs in Key Tasks List - CIRIL Staff - 211026.xlsx (Sheet 2)
+                      (2) All GM/SM handoffs & reviews in transcripts/leadmanager_exact.txt
+                      (3) Complete existing core-portal routes + Phase 1/Phase 2 slots
+Status              : Blueprint Ready (No Code Modified in This Session)
+
+--------------------------------------------------------------------------------
+1. WHY RESTRUCTURE THE CURRENT SIDE PANEL
+--------------------------------------------------------------------------------
+In EmployeeWorkLayout.jsx (lines 52-90), the current managerGroups array puts
+33 links straight down the page without collapsible sections or business-flow
+grouping:
+  - Finance items (Office memberships, CRM leads and royalty) sit under
+    "Network, members & expansion", leaving "Finance, legal, board & compliance"
+    with only 2 links.
+  - "Conferences & core operations" mixes 9 links together (Conferences, Market
+    reports, Design, Printing, Audits, Calls, Lead exchange, Listings, Enquiries).
+  - "Team monitoring" puts daily approval queues (Review queue, Work requests)
+    below Assign work.
+  - "My personal work" renders 7 personal links always expanded at the bottom.
+  - Missing clear slots for Sheet-2 KRAs (Board, Expenses, Statutory Audits,
+    Non-Membership Legal Contracts, Member Support/Escalations).
+
+--------------------------------------------------------------------------------
+2. COMPLETE 6-GROUP GM/SM SIDE PANEL (FULL SCOPE + KRA + TRANSCRIPT ALIGNED)
+--------------------------------------------------------------------------------
+Status tags below:
+  [LIVE]    = Route & page already exist in WorkspaceRoutes.jsx today
+  [PHASE 1] = Lightweight addition in Phase 1 (Member Support / Escalations)
+  [PHASE 2] = New corporate modules added after GM/SM's questionnaire sign-off
+
+NOTE: In live EmployeeWorkLayout.jsx today, include ONLY [LIVE] routes (plus
+[PHASE 1] / [PHASE 2] items strictly as each route is mounted in WorkspaceRoutes.jsx,
+so GM/SM never clicks into a "Page not found" screen).
+
+================================================================================
+GROUP 1: COMMAND CENTER (Open by Default - Morning 9:30 AM Start)
+Covers: Sheet 2 #1 (Overall Operations Management) + leadmanager_exact.txt Calendar
+================================================================================
+  1. Operations overview        (/crm/overview)     [LIVE - Home "/" route]
+     -> Morning Digest (absences, reviews, welcome/SOP, pending finance/ops) +
+        cross-area charts & CRM overview.
+  2. Follow-up calendar         (/operations/calendar) [LIVE]
+     -> Board/Conference schedule dates (set by GM/SM for LM) + open deadlines.
+  3. Operational reports        (/operations/reports)  [LIVE]
+     -> Period activity tables & CSV/XLSX/PDF exports across all operations.
+
+================================================================================
+GROUP 2: TEAM MONITORING & WORK CONTROL (Open by Default)
+Covers: Sheet 2 #8 (Team Monitoring & Coordination) + #1 (Daily Execution)
+================================================================================
+  4. Employee directory         (/employee-directory) [LIVE]
+     -> Staff cards, workload, Attendance, Leave, Activity Calendar, Daily reports.
+  5. Review queue               (/review-queue)       [LIVE - moved up for daily approvals]
+     -> Task deliverables & corrections submitted by staff awaiting GM/SM review.
+  6. Work requests              (/work-requests)      [LIVE - moved up for daily approvals]
+     -> Leave approvals, work requests & staff blockers.
+  7. Team work                  (/team-work)          [LIVE]
+     -> Full active/overdue task queue across the team.
+  8. Assign work                (/assign-work)        [LIVE]
+     -> Assign new briefs/tasks with deadlines and named reviewers.
+  9. Team daily reports         (/team-reports)       [LIVE]
+     -> Daily end-of-day reports submitted by employees.
+
+================================================================================
+GROUP 3: MEMBERS, EXPANSION & SUPPORT (Open by Default)
+Covers: Sheet 2 #7 (Membership Expansion), #9 (Cross-Functional), #10 (SOP Induction)
+        + leadmanager_exact.txt (BDE -> GM/SM -> LM Onboarding & Welcome Flow)
+================================================================================
+  10. Prospects and expansion        (/operations/membership-expansion) [LIVE]
+      -> BDE prospect pipeline -> GM/SM virtual pitch call -> paid onboarding.
+  11. Offices directory              (/crm/offices-directory)         [LIVE]
+      -> Master 32-city directory & 4-tab Office Workspace (records/comms/agreements).
+  12. Member welcome & SOP induction (/crm/member-welcome)            [LIVE + Phase 1 SOP]
+      -> GM/SM Virtual Team SOP Induction + LM checklist (Name formatting,
+         WhatsApp added date, Agreements link, Stationery).
+  13. Membership agreements          (/crm/membership-agreements)     [LIVE]
+      -> Legal draft -> GM/SM handoff to LM for Chairman/Member signatures ->
+         GM/SM final approval & annual renewals.
+  14. DBMS subscriptions             (/crm/dbms-subscriptions)        [LIVE]
+      -> Member property database interest, follow-ups & renewals.
+  15. Member support & escalations   (/operations/member-support)     [PHASE 1]
+      -> Cross-functional member office info requests, escalations & SLAs.
+
+================================================================================
+GROUP 4: FINANCE, LEGAL, BOARD & COMPLIANCE (Collapsible - Default Open/Toggle)
+Covers: Sheet 2 #2 (Board), #3 (Accounts/Finance), #4 (Statutory Audit), #6 (Legal)
+        + leadmanager_exact.txt (Kolkata Accounts Verification & Fee/Royalty Gate)
+================================================================================
+  16. Office memberships (Fees)      (/crm/member-offices)            [LIVE]
+      -> Annual membership fees, invoices, Kolkata accounts verification &
+         payment gate unlocking Welcome & Agreements.
+  17. CRM leads and royalty          (/crm)                           [LIVE]
+      -> All CRM leads, Lead/Month access grants to LM, LG/LR shares,
+         Invoice ID, payment status & Kolkata accounts verification.
+  18. Decisions and instructions     (/operations/instructions)       [LIVE]
+      -> Management & Chairman instructions with tracked completion.
+  19. Accounts & expenses            (/finance/accounts)              [PHASE 2]
+      -> Office expenses, vendor/printing payouts, reimbursements & Kolkata
+         accounts statement requests.
+  20. Legal contracts & NDAs         (/legal/contracts)               [PHASE 2]
+      -> Non-membership NDAs, Vendor/Hotel contracts, MOUs & legal notices.
+  21. Board governance               (/governance/board)              [PHASE 2]
+      -> Board meetings, agendas, Minutes (MOM), resolutions & action follow-ups.
+  22. Statutory audits & compliance  (/compliance/audits)             [PHASE 2]
+      -> External Auditor coordination, GST/TDS/ROC/IT filings & proofs.
+
+================================================================================
+GROUP 5: CONFERENCES, PUBLICATIONS & PORTAL (Collapsible - Collapsed by Default)
+Covers: Sheet 2 #5 (Conferences) + leadmanager_exact.txt (LM Ops Reviewed by GM/SM)
+================================================================================
+  --- Events & Publications ---
+  23. Conferences                    (/operations/conferences)        [LIVE + Phase 2 Venue/Speakers]
+      -> Annual & Zonal conferences (West-South, North-East), presentations,
+         ID cards/certificates & Drive archives (+ Phase 2 Hotels/Speakers/Budget).
+  24. Market reports                 (/crm/market-reports)            [LIVE]
+      -> 3-book Annual Reports: GM/SM Content review -> 3rd-party Drafting
+         Vendor coordination -> 3-person Vendor Draft Review -> Design/Print oversight.
+  25. Design assignments             (/operations/design-work)        [LIVE]
+      -> Coordinator <-> Graphic Designer deliverables for reports & conferences.
+  26. Printing and stationery        (/operations/printing-conferences) [LIVE]
+      -> Vendors, quotes, proof approvals, Market reports, Member welcome
+         stationery & Conference materials.
+  --- Member Operations & Portal ---
+  27. Call coordination              (/operations/call-coordination)  [LIVE]
+      -> Vertical calls (Hotels/Retail/L&W/Land/Office), Client calls & 1-to-1 calls.
+  28. Quarterly lead exchange        (/operations/lead-exchange)      [LIVE]
+      -> Q1-Q4 LG/LR CRM lead analysis, Green/Red/Brown ratings & Board feedback.
+  29. Member audits                  (/operations/member-audits)      [LIVE]
+      -> Member Stationery, Website, LinkedIn & Instagram branding audits.
+  30. Office Space listings          (/crm/listings)                  [LIVE]
+      -> Member property intake & officespace.ciril.in publication logs.
+  31. Office Space enquiries         (/crm/enquiries)                 [LIVE]
+      -> Routing enquiry@ciril.in leads to LM / member offices & outcomes.
+
+================================================================================
+GROUP 6: MY PERSONAL WORK (Collapsible - Collapsed by Default)
+Covers: GM/SM's Own Attendance, Leave & Personal Work
+================================================================================
+  32. Attendance                     (/attendance)                    [LIVE]
+  33. Requests & approvals           (/requests)                      [LIVE]
+  34. Daily work report              (/report)                        [LIVE]
+  35. My tasks / briefs              (/tasks)                         [LIVE]
+  36. Reviews & revisions            (/reviews)                       [LIVE]
+  37. Work history                   (/history)                       [LIVE]
+  38. Blockers & issues              (/blockers)                      [LIVE]
+
+--------------------------------------------------------------------------------
+3. READY-TO-APPLY LIVE ORDER FOR EmployeeWorkLayout.jsx (ONLY MOUNTED ROUTES)
+--------------------------------------------------------------------------------
+Until [PHASE 1] /member-support and [PHASE 2] routes are built in
+WorkspaceRoutes.jsx, reorder managerGroups in EmployeeWorkLayout.jsx using ONLY
+the [LIVE] routes above and render groups 4, 5, 6 with collapsible <details
+className="crm-navigation-group"> (reusing existing CSS in employee-work.css:275):
+
+  - Command center (always open):
+      /crm/overview, /operations/calendar, /operations/reports
+  - Team monitoring & work control (always open):
+      /employee-directory, /review-queue, /work-requests, /team-work,
+      /assign-work, /team-reports
+  - Members, expansion & agreements (<details open>):
+      /operations/membership-expansion, /crm/offices-directory,
+      /crm/member-welcome, /crm/membership-agreements, /crm/dbms-subscriptions
+  - Finance & governance (<details open>):
+      /crm/member-offices, /crm, /operations/instructions
+  - Conferences, publications & portal (<details>):
+      /operations/conferences, /crm/market-reports, /operations/design-work,
+      /operations/printing-conferences, /operations/call-coordination,
+      /operations/lead-exchange, /operations/member-audits,
+      /crm/listings, /crm/enquiries
+  - My personal work (<details>):
+      /attendance, /requests, /report, /tasks, /reviews, /history, /blockers
+
+--------------------------------------------------------------------------------
+4. LEAD MANAGER SIDEBAR ALIGNMENT CHECK (NO REGRESSION)
+--------------------------------------------------------------------------------
+Remember to keep Lead Manager's CrmNavigation cleanly separated:
+  - Lead Manager does NOT see /crm/member-offices (GM/SM Fee Ledger) or
+    Work Management / Membership Expansion.
+  - Lead Manager keeps: Operations overview, Member Offices (Offices directory,
+    Member welcome coordination, My assigned leads, Market reports, Membership
+    agreements, DBMS subscriptions), Office Space portal (Listings, Enquiries),
+    and Operations (Call coordination, Quarterly lead exchange, Printing and
+    stationery, Conferences, Member audits, Decisions and instructions,
+    Follow-up calendar, Operational reports).
+================================================================================

@@ -49,12 +49,55 @@ const work = [
   ["/history", "Work history", History],
 ];
 
+const managerGroups = [
+  ["Command center", [
+    ["/crm/overview", "Operations overview", LayoutDashboard],
+    ["/operations/calendar", "Follow-up calendar", CalendarDays],
+    ["/operations/reports", "Operational reports", FileText],
+  ]],
+  ["Team monitoring & work control", [
+    ["/employee-directory", "Employee directory", Users],
+    ["/review-queue", "Review queue", ClipboardCheck],
+    ["/work-requests", "Work requests", ClipboardList],
+    ["/team-work", "Team work", Users],
+    ["/assign-work", "Assign work", FilePlus2],
+    ["/team-reports", "Team daily reports", FileText],
+  ]],
+  ["Members, expansion & agreements", [
+    ["/operations/membership-expansion", "Prospects and expansion", ContactRound],
+    ["/crm/offices-directory", "Offices directory", Building2],
+    ["/crm/member-welcome", "Member welcome & SOP induction", ClipboardCheck],
+    ["/crm/membership-agreements", "Membership agreements", FileText],
+    ["/crm/dbms-subscriptions", "DBMS subscriptions", ClipboardList],
+    ["/operations/member-support", "Member support & escalations", MessageSquare],
+  ]],
+  ["Finance & governance", [
+    ["/crm/member-offices", "Office memberships (Fees)", ClipboardCheck],
+    ["/crm", "CRM leads and royalty", ContactRound],
+    ["/operations/instructions", "Decisions and instructions", ClipboardList],
+  ]],
+  ["Conferences, publications & portal", [
+    ["/operations/conferences", "Conferences", CalendarDays],
+    ["/crm/market-reports", "Market reports", FileText],
+    ["/operations/design-work", "Design assignments", FileText],
+    ["/operations/printing-conferences", "Printing and stationery", FileText],
+    ["/operations/call-coordination", "Call coordination", MessageSquare],
+    ["/operations/lead-exchange", "Quarterly lead exchange", FileText],
+    ["/operations/member-audits", "Member audits", ClipboardCheck],
+    ["/crm/listings", "Office Space listings", Building2],
+    ["/crm/enquiries", "Office Space enquiries", MessageSquare],
+  ]],
+  ["My personal work", [personal[0], personal[1], ["/report", "Daily work report", FileText], ...work, personal[2]]],
+];
+
 function SidebarLink({ entry, collapsed, close }) {
   const { path } = useWorkspaceNavigation();
+  const { user } = useEmployeeWorkspace();
   const [to, label, Icon] = entry;
+  const home = ["general-manager", "senior-manager", "chairman", "lead-manager"].includes(user.activeRole) ? "/crm/overview" : "/tasks";
   const selected =
     path === to ||
-    (to === "/tasks" && path === "/") ||
+    (to === home && path === "/") ||
     (to !== "/crm" ? path.startsWith(to + "/") : /^\/crm\/leads\//.test(path));
   const link = (
     <WorkspaceLink
@@ -82,7 +125,8 @@ function CrmNavigation({collapsed, close, leadManager}) {
   const groups = [
     ["Member Offices", Building2, [
       ["/crm/offices-directory", "Offices directory", Building2],
-      ["/crm/member-offices", "Office memberships", ClipboardCheck],
+      ...(!leadManager ? [["/crm/member-offices", "Office memberships", ClipboardCheck]] : []),
+      ["/crm/member-welcome", "Member welcome coordination", ClipboardCheck],
       ...(leadManager?[["/crm", "My assigned leads", ContactRound]]:[]),
       ["/crm/market-reports", "Market reports", FileText],
       ["/crm/membership-agreements", "Membership agreements", FileText],
@@ -170,6 +214,7 @@ export default function EmployeeWorkLayout({ children }) {
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
+  const isManager = ["general-manager", "senior-manager"].includes(user.activeRole);
   const groups = capabilities.employee
     ? [
         ["My work", work],
@@ -177,9 +222,40 @@ export default function EmployeeWorkLayout({ children }) {
         ["Reports", [["/report", "Daily work report", FileText]]],
       ]
     : [["Personal services", [["/attendance", "Attendance", CalendarDays], ["/requests", "Requests & approvals", ClipboardList]]]];
-  const roleCodes=new Set((user.roles||[]).map(role=>typeof role==='string'?role:role.code));
-  if(capabilities.manage||roleCodes.has('business-development-executive'))groups.push(['Membership expansion',[["/operations/membership-expansion","Prospects and outreach",ContactRound]]]);
-  if(capabilities.manage||roleCodes.has('coordinator')||roleCodes.has('executive')||roleCodes.has('creative-communication-associate'))groups.push(['Design coordination',[["/operations/design-work","Design assignments",FileText],...(roleCodes.has('coordinator')||roleCodes.has('executive')?[["/crm/market-reports","Market reports",FileText]]:[])]]);
+  const roleCodes = new Set(
+    (user.roles || []).map((role) =>
+      typeof role === "string" ? role : role.code,
+    ),
+  );
+  if (capabilities.manage || roleCodes.has("business-development-executive"))
+    groups.push([
+      "Membership expansion",
+      [["/operations/membership-expansion", "Prospects and outreach", ContactRound]],
+    ]);
+  if (
+    capabilities.manage ||
+    roleCodes.has("coordinator") ||
+    roleCodes.has("creative-communication-associate")
+  )
+    groups.push([
+      roleCodes.has("coordinator")
+        ? "Design & coordination"
+        : "Design coordination",
+      [
+        ["/operations/design-work", "Design assignments", FileText],
+        ...(roleCodes.has("coordinator")
+          ? [
+              ["/crm/market-reports", "Market reports", FileText],
+              [
+                "/operations/call-coordination",
+                "Call coordination",
+                MessageSquare,
+              ],
+              ["/operations/conferences", "Conferences", CalendarDays],
+            ]
+          : []),
+      ],
+    ]);
   if (capabilities.manage)
     groups.push([
       "Work management",
@@ -231,8 +307,14 @@ export default function EmployeeWorkLayout({ children }) {
           </div>
           <SidebarScroll className="native-navigation-scroll">
             <nav aria-label="Employee workspace">
-              {groups.map(([title, entries]) => (
-                <section key={title}>
+              {(isManager ? managerGroups : groups).map(([title, entries], index) => (
+                isManager && !collapsed && index >= 2 ? (
+                  <details key={title} className="crm-navigation-group"
+                    open={index < 4 || entries.some(([to]) => path === to || (to === "/crm" ? path.startsWith("/crm/leads/") : path.startsWith(to + "/")))}>
+                    <summary><span>{title}</span><ChevronDown size={15} aria-hidden="true"/></summary>
+                    <div>{entries.map(entry => <SidebarLink key={entry[0]} entry={entry} close={() => setMobile(false)}/>)}</div>
+                  </details>
+                ) : <section key={title}>
                   {!collapsed && <h2>{title}</h2>}
                   {title === "CRM" ? <CrmNavigation leadManager={leadManager} collapsed={collapsed} close={() => setMobile(false)}/> : entries.map((entry) => (
                     <SidebarLink
