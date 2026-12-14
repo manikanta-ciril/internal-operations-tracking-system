@@ -3,16 +3,47 @@ const {requireThat,cents,date,apply:applyCollection}=require('./collection-polic
 const statuses=['Payment cleared','Payments pending','Awaiting payment from LG','Awaiting royalty from LR'];
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function notes(value){requireThat(typeof value==='string'&&value.trim().length>=3&&value.length<=2000,'Enter verification notes (3-2000 characters).');return value.trim();}
+function royaltyBreakdown(record){
+ const expected=record?.expectedCents,lg=record?.lgShareCents,lr=record?.lrShareCents,rate=Number(record?.royaltyPercent);
+ if(expected===null||expected===undefined||lg===null||lg===undefined||lr===null||lr===undefined||!Number.isFinite(rate)){
+  return {lgRoyaltyCents:null,lrRoyaltyCents:null};
+ }
+ const computedExpected=Math.round((lg+lr)*rate/100/100)*100;
+ const lgRoyaltyCents=computedExpected===expected
+  ?Math.round(lg*rate/100/100)*100
+  :(lg+lr>0?Math.round(expected*(lg/(lg+lr))/100)*100:0);
+ return {lgRoyaltyCents,lrRoyaltyCents:expected-lgRoyaltyCents};
+}
+function reopenIfShort(record){
+ const paid=(record.receipts||[]).filter(item=>item.status==='Approved').reduce((sum,item)=>sum+item.amountCents,0);
+ if(record.expectedCents!==null&&record.expectedCents>paid&&record.paymentStatus==='Payment cleared')record.paymentStatus='Payments pending';
+}
 function apply(record,command,actor){
  requireThat(actor.manage,'GM/SM records accounts-verified payments. Lead Managers record communication in lead follow-ups; Chairman has viewing access.',403);
- if(command.action==='expectation')return applyCollection(record,command,actor);
+ if(command.action==='expectation'){
+  const beforeStatus=record.paymentStatus;
+  const changed=applyCollection(record,command,actor);
+  reopenIfShort(record);
+  Object.assign(record,royaltyBreakdown(record));
+  if(record.audit.at(-1)){
+   record.audit.at(-1).before.paymentStatus=beforeStatus;
+   record.audit.at(-1).after.paymentStatus=record.paymentStatus;
+  }
+  return changed;
+ }
  if(command.action==='royaltyShares'){
+  const beforeStatus=record.paymentStatus;
   const lg=cents(command.lgShare),lr=cents(command.lrShare),percentage=Number(command.percentage);
   requireThat(Number.isFinite(percentage)&&percentage>=7.5&&percentage<=100,'Royalty percentage must be between 7.5 and 100.');
   const expected=Math.round((lg+lr)*percentage/100/100)*100;
   applyCollection(record,{...command,action:'expectation',amount:(expected/100).toFixed(2)},actor);
   record.lgShareCents=lg;record.lrShareCents=lr;record.memberRevenueCents=lg+lr;
-  Object.assign(record.audit.at(-1).after,{lgShareCents:lg,lrShareCents:lr,memberRevenueCents:lg+lr});
+  Object.assign(record,royaltyBreakdown(record));
+  reopenIfShort(record);
+  if(record.audit.at(-1)){
+   record.audit.at(-1).before.paymentStatus=beforeStatus;
+   Object.assign(record.audit.at(-1).after,{lgShareCents:lg,lrShareCents:lr,memberRevenueCents:lg+lr,lgRoyaltyCents:record.lgRoyaltyCents,lrRoyaltyCents:record.lrRoyaltyCents,paymentStatus:record.paymentStatus});
+  }
   return true;
  }
  requireThat(['accountsPayment','paymentStatus'].includes(command.action),'Use accounts verification or payment status; Chairman receipt approval is no longer required.',400);
@@ -40,4 +71,4 @@ function apply(record,command,actor){
  record.audit.push({id:randomUUID(),action:command.action,actor:actor.id,name:actor.name,at:new Date().toISOString(),reason:note,collection:command.action==='accountsPayment'?{amountCents:record.receipts.find(item=>item.id===command.id).amountCents,status:'Approved'}:null,receiptId:command.id||null,before,after:{paymentStatus:record.paymentStatus,invoiceId:record.invoiceId}});
  return true;
 }
-module.exports={apply,statuses};
+module.exports={apply,statuses,royaltyBreakdown};

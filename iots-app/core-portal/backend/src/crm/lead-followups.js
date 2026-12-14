@@ -6,8 +6,9 @@ const parse=value=>typeof value==='string'?JSON.parse(value):value;
 module.exports=function register(router,{pool}){
   router.get('/api/auth/crm/lead-followups',async(req,res)=>{
     try{
-      const user=await accessActor(pool,req),ids=String(req.query.ids||'').split(',');
-      requireThat(ids.length<=100&&ids.every(id=>/^\d{1,32}$/.test(id)),'Choose valid lead IDs.',400);
+      const user=await accessActor(pool,req),rawIds=String(req.query.ids||'').split(',');
+      requireThat(rawIds.length<=100&&rawIds.every(id=>/^\d{1,32}$/.test(id)),'Choose valid lead IDs.',400);
+      const ids=[...new Set(rawIds)];
       const source=require('./sync').sourceKey();
       const [rows]=await pool.execute('SELECT f.lead_id,f.payload FROM crm_lead_followups f JOIN crm_synced_leads l ON l.id=f.lead_id WHERE l.source_key=? AND l.generation=(SELECT generation FROM crm_sync_state WHERE source_key=?) AND f.lead_id IN ('+ids.map(()=>'?').join(',')+')'+(limited(user)?' AND '+grantClause():''),[source,source,...ids,...(limited(user)?[user.id]:[])]);
       res.set('Cache-Control','no-store').json({data:rows.map(row=>{

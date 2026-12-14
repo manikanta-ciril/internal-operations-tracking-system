@@ -44,6 +44,6 @@ test('card summaries apply current lead grants and return only communication sum
  }};
  register({get:(path,handler)=>routes[path]=handler,post:()=>{}},{pool});
  const res={set(){return this;},json(body){this.body=body;},status(code){this.code=code;return this;}};
- await routes['/api/auth/crm/lead-followups']({session:{employee_id:3},query:{ids:'42'}},res);
- assert.match(query,/crm_lead_grants/);assert.equal(args.at(-1),3);assert.equal(res.body.data[0].lastContact,'2026-01-01');assert.equal(res.body.data[0].openCount,1);assert.equal(res.body.data[0].history,undefined);
+ await routes['/api/auth/crm/lead-followups']({session:{employee_id:3},query:{ids:'42,42'}},res);
+ assert.match(query,/crm_lead_grants/);assert.equal(args.at(-1),3);assert.equal(args.filter(value=>value==='42').length,1);assert.equal(res.body.data[0].lastContact,'2026-01-01');assert.equal(res.body.data[0].openCount,1);assert.equal(res.body.data[0].history,undefined);
 });

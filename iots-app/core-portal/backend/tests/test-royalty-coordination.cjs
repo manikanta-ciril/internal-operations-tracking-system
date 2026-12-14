@@ -40,14 +40,16 @@ test('post-payment work rejects missing or partial accounts payments',async()=>{
 });
 test('new annual report needs current vendor review by three distinct people and three book PDFs',async()=>{
  const policy=require('../src/operations/policy'),production=require('../src/operations/report-production');
- const r=policy.create({module:'market-reports',type:'annualCycle',title:'Annual report',dueDate:today,values:{reportYear:'2026',expectedOfficeIds:['1001'],coordinatorId:'6',minimumRule:'Policy not confirmed',thirdReviewerId:'5'}},lead,{id:3,name:'Lead'},null);r.id=randomUUID();r.stage='Vendor draft review';r.documents=[{id:'vendor-v1',category:'Vendor draft'}];
+ const r=policy.create({module:'market-reports',type:'annualCycle',title:'Annual report',dueDate:today,values:{reportYear:'2026',expectedOfficeIds:['1001'],coordinatorId:'6',minimumRule:'Policy not confirmed',thirdReviewerId:'5'}},lead,{id:3,name:'Lead'},null);r.id=randomUUID();r.stage='Vendor draft review';r.documents=[];
+ await assert.rejects(()=>production.validateProgress({},r,{nextStage:'Design coordination'}),/vendor draft/);
+ r.documents=[{id:'vendor-v1',category:'Vendor draft'}];
  const command=()=>({action:'confirmDraftReview',eventId:randomUUID(),note:'Checked city data and corrections.'});
  policy.apply(r,command(),{...lead,name:'Lead'});policy.apply(r,command(),manager);
  await assert.rejects(()=>production.validateProgress({},r,{nextStage:'Design coordination'}),/each review/);
  policy.apply(r,command(),{id:5,name:'Additional reviewer'});await production.validateProgress({},r,{nextStage:'Design coordination'});
  r.stage='Design coordination';r.approvedStages['Content review']={at:'2026-11-01T00:00:00Z',actor:2,documentIds:[]};r.designTaskId=randomUUID();
  const task={id:r.designTaskId,module:'design-work',stage:'Completed',values:{reportProjectId:r.id},createdAt:'2026-11-02T00:00:00Z',documents:[{id:'office',category:'Office final PDF',mime:'application/pdf'}]};
- const repo={read:async()=>task};await assert.rejects(()=>production.designContext({},r,{action:'adoptDesign'},lead,repo),/all three/);
+ const repo={read:async()=>task};await assert.rejects(()=>production.designContext({},r,{action:'adoptDesign'},lead,repo),/Retail final PDF, Logistic And Warehouse final PDF/);
  task.documents.push({id:'retail',category:'Retail final PDF',mime:'application/pdf'},{id:'lw',category:'Logistic And Warehouse final PDF',mime:'application/pdf'});
  const result=await production.designContext({},r,{action:'adoptDesign'},lead,repo);assert.equal(result.documents.length,3);
  r.stage='Vendor draft review';r.documents.push({id:'vendor-v2',category:'Vendor draft'});await assert.rejects(()=>production.validateProgress({},r,{nextStage:'Design coordination'}),/each review/);
@@ -57,4 +59,39 @@ test('quarterly summaries retain more than 100 loaded lead IDs during edits',()=
  const policy=require('../src/operations/policy'),def=require('../src/operations/definitions').definitions['lead-exchange'].types.summary;
  const values=policy.valuesFor(def,{financialYear:'2026',quarter:'Q3 (Oct-Dec)',receivingOfficeIds:['1001'],relatedLeadIds:Array.from({length:150},(_,index)=>String(index+1))});
  assert.equal(values.relatedLeadIds.length,150);
+});
+
+test('raising royalty after payment cleared reopens payment status to pending',()=>{
+ const r=record();
+ royalty.apply(r,{action:'expectation',amount:'1000',date:today,reason:'Initial royalty'},manager);
+ royalty.apply(r,{action:'accountsPayment',id:randomUUID(),amount:'1000',date:today,reference:'Statement 1',note:'Paid in full'},manager);
+ assert.equal(r.paymentStatus,'Payment cleared');
+ royalty.apply(r,{action:'expectation',amount:'1500',date:today,reason:'Revised royalty'},manager);
+ assert.equal(r.paymentStatus,'Payments pending');
+ assert.equal(r.audit.at(-1).after.paymentStatus,'Payments pending');
+
+ const s=record();
+ royalty.apply(s,{action:'royaltyShares',lgShare:'50000',lrShare:'50000',percentage:'10',date:today,reason:'Initial share'},manager);
+ royalty.apply(s,{action:'accountsPayment',id:randomUUID(),amount:'10000',date:today,reference:'Statement 2',note:'Paid full share'},manager);
+ assert.equal(s.paymentStatus,'Payment cleared');
+ royalty.apply(s,{action:'royaltyShares',lgShare:'60000',lrShare:'60000',percentage:'10',date:today,reason:'Higher transaction'},manager);
+ assert.equal(s.paymentStatus,'Payments pending');
+ assert.equal(s.audit.at(-1).after.paymentStatus,'Payments pending');
+});
+
+test('royaltyBreakdown computes LG and LR royalty whole-rupee split summing to exact expectedCents',()=>{
+ const r=record();
+ assert.deepEqual(royalty.royaltyBreakdown(r),{lgRoyaltyCents:null,lrRoyaltyCents:null});
+ royalty.apply(r,{action:'royaltyShares',lgShare:'30000',lrShare:'70000',percentage:'7.5',date:today,reason:'7.5% split check'},manager);
+ assert.equal(r.expectedCents,750000);
+ assert.equal(r.lgRoyaltyCents,225000);
+ assert.equal(r.lrRoyaltyCents,525000);
+ assert.deepEqual(royalty.royaltyBreakdown(r),{lgRoyaltyCents:225000,lrRoyaltyCents:525000});
+ const odd=record();
+ royalty.apply(odd,{action:'royaltyShares',lgShare:'33334',lrShare:'33334',percentage:'7.5',date:today,reason:'Whole-rupee rounding preservation'},manager);
+ const split=royalty.royaltyBreakdown(odd);
+ assert.equal(odd.expectedCents,Math.round((3333400+3333400)*7.5/100/100)*100);
+ assert.equal(split.lgRoyaltyCents+split.lrRoyaltyCents,odd.expectedCents);
+ assert.equal(split.lgRoyaltyCents%100,0);
+ assert.equal(split.lrRoyaltyCents%100,0);
 });
